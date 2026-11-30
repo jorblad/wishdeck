@@ -1,4 +1,4 @@
-"""Collaborator (shared wishlist) management: owner/admin grant/edit/revoke access."""
+"""Collaborator (shared wishlist) management: owners grant/edit/revoke access."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status

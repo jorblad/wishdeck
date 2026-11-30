@@ -98,40 +98,57 @@ async def test_non_manager_cannot_manage_shares(client):
     assert r.status_code == 403
 
 
-async def test_admin_can_manage_shares(client):
-    # First user is admin.
-    await register_and_login(client, email="admin@example.com")
-    await _register(client, "owner2@example.com")
-    # Make owner2 a normal user by creating via admin? Register makes admin first user only.
-    # Promote flow: just use admin to share a list it doesn't own.
-    await client.post("/api/v1/auth/logout")
-    await register_and_login(client, email="owner2@example.com")
-    wl = await _make_wishlist(client)
-    await client.post("/api/v1/auth/logout")
-    await client.post("/api/v1/auth/login", json={"username": "admin@example.com", "password": "S3cret!!"})
-    # Admin is not the owner; should still be able to manage shares with a third user.
-    await _register(client, "third@example.com")
-    others = (await client.get("/api/v1/users?q=third")).json()
-    assert len(others) == 1
-    r = await client.post(
-        f"/api/v1/wishlists/{wl['id']}/shares",
-        json={"user_id": others[0]["id"], "can_edit": True},
-    )
-    assert r.status_code == 201, r.text
-
-
-async def test_admin_can_edit_shared_list_in_ui_flags(client):
-    # First user is admin.
+async def test_admin_has_no_special_access_to_unshared_wishlists(client):
+    # First registrant is an admin; admin status alone grants no wishlist access.
     await register_and_login(client, email="admin@example.com")
     await client.post("/api/v1/auth/logout")
     await register_and_login(client, email="owner@example.com")
-    wl = await _make_wishlist(client)
-    # Admin is not the owner but should still see can_edit True (managers can edit).
+    wl = await _make_wishlist(client, visibility="public")
+    admin_id = (await client.get("/api/v1/users?q=admin")).json()[0]["id"]
+
+    await client.post("/api/v1/auth/logout")
+    await client.post("/api/v1/auth/login", json={"username": "admin@example.com", "password": "S3cret!!"})
+
+    url = f"/api/v1/wishlists/{wl['id']}"
+    assert (await client.get(url)).status_code == 403
+    assert (await client.post(f"{url}/items", json={"title": "nope"})).status_code == 403
+    assert (await client.put(url, json={"title": "nope"})).status_code == 403
+    assert (await client.delete(url)).status_code == 403
+    share = await client.post(f"{url}/shares", json={"user_id": admin_id, "can_edit": True})
+    assert share.status_code == 403
+
+    # The public view must not show edit controls to an unshared admin either.
+    flags = (await client.get(f"/api/v1/wishlists/public/{wl['slug']}")).json()
+    assert flags["can_edit"] is False
+    assert flags["can_manage"] is False
+    assert flags["shared_with_me"] is False
+
+
+async def test_admin_can_edit_when_explicitly_shared(client):
+    await register_and_login(client, email="admin@example.com")
+    await client.post("/api/v1/auth/logout")
+    await register_and_login(client, email="owner@example.com")
+    wl = await _make_wishlist(client, visibility="public")
+    admin_id = (await client.get("/api/v1/users?q=admin")).json()[0]["id"]
+    r = await client.post(
+        f"/api/v1/wishlists/{wl['id']}/shares",
+        json={"user_id": admin_id, "can_edit": True},
+    )
+    assert r.status_code == 201, r.text
+
+    # With an ordinary edit share, the admin behaves like any collaborator.
     await client.post("/api/v1/auth/logout")
     await client.post("/api/v1/auth/login", json={"username": "admin@example.com", "password": "S3cret!!"})
     data = (await client.get(f"/api/v1/wishlists/{wl['id']}")).json()
     assert data["can_edit"] is True
-    assert data["shared_with_me"] is False
+    assert data["can_manage"] is False
+    assert data["shared_with_me"] is True
+    flags = (await client.get(f"/api/v1/wishlists/public/{wl['slug']}")).json()
+    assert flags["can_edit"] is True
+    assert flags["can_manage"] is False
+    assert flags["shared_with_me"] is True
+    item = await client.post(f"/api/v1/wishlists/{wl['id']}/items", json={"title": "From admin"})
+    assert item.status_code == 201, item.text
 
 
 async def test_share_with_unknown_user_returns_404(client):

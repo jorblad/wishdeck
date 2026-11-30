@@ -20,7 +20,7 @@ async def search_users(
     session: AsyncSession = Depends(get_session),
     _user: User = Depends(get_current_user),
 ) -> list[User]:
-    """List users so a wishlist owner/admin can share a list with them.
+    """List users so a wishlist owner can share a list with them.
 
     Any authenticated user may search the directory (needed to pick
     collaborators); it never exposes sensitive fields like password/hash.

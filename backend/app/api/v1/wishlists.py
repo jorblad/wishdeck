@@ -203,8 +203,9 @@ async def delete_wishlist(
 def _apply_share_flags(wl: Wishlist, user: User) -> None:
     """Populate share-specific output fields on a loaded wishlist."""
     wl.collaborator_count = len(wl.shares)
-    # Owners and admins are always managers (can edit + manage); not "shared with".
-    if wl.owner_id == user.id or user.role.value == "admin":
+    # The owner is always a manager (can edit + manage); admins have no special
+    # access and need an ordinary share to edit someone else's list.
+    if wl.owner_id == user.id:
         wl.shared_with_me = False
         wl.can_edit = True
         wl.can_manage = True
