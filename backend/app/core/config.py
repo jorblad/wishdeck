@@ -74,6 +74,7 @@ class Settings(BaseSettings):
     OIDC_REDIRECT_URI: Optional[str] = None
 
     # --- Feature flags / product behaviour ------------------------------
+    ALLOW_CLAIMS: bool = True
     ALLOW_PUBLIC_CLAIMS: bool = True
     DEFAULT_LOCALE: str = "en"  # en | sv  (server-controlled fallback)
     DEFAULT_VISIBILITY: str = "private"  # private | unlisted | public
@@ -132,8 +133,10 @@ SETTING_DEFINITIONS: list[dict[str, Any]] = [
     {"key": "OIDC_SCOPES", "type": "str", "group": "auth", "public": False,
      "label": "OIDC scopes", "help": "Space separated scopes."},
     # Features
+    {"key": "ALLOW_CLAIMS", "type": "bool", "group": "features", "public": True,
+     "label": "Allow item claims", "help": "Global switch: when off, nobody can reserve items, even on lists that allow claims."},
     {"key": "ALLOW_PUBLIC_CLAIMS", "type": "bool", "group": "features", "public": True,
-     "label": "Allow public claims", "help": "Let anonymous visitors reserve items."},
+     "label": "Allow public claims", "help": "Let anonymous visitors reserve items (only applies when item claims are allowed)."},
     {"key": "DEFAULT_VISIBILITY", "type": "str", "group": "features", "public": True,
      "label": "Default visibility", "help": "private | unlisted | public"},
     {"key": "ITEMS_PER_PAGE", "type": "int", "group": "features", "public": True,

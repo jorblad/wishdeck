@@ -22,5 +22,11 @@ export const usePublicSettingsStore = defineStore('publicSettings', () => {
     () => String(settings.value?.ENABLE_GIFT_EXCHANGE) === 'true',
   );
 
-  return { settings, loaded, load, featureGiftExchange };
+  // Claims are on by default; only an explicit 'false' from the server turns
+  // them off globally (older servers / not-yet-loaded settings stay enabled).
+  const featureClaims = computed(
+    () => String(settings.value?.ALLOW_CLAIMS) !== 'false',
+  );
+
+  return { settings, loaded, load, featureGiftExchange, featureClaims };
 });

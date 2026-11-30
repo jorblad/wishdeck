@@ -338,8 +338,9 @@ async def claim_item(
         select(Wishlist).where(Wishlist.id == item.wishlist_id)
     )).scalar_one_or_none()
 
+    allow_claims = await effective_value("ALLOW_CLAIMS", session)
     public_claims = await effective_value("ALLOW_PUBLIC_CLAIMS", session)
-    if not (wl.allow_claims and (user is not None or public_claims)):
+    if not (allow_claims and wl.allow_claims and (user is not None or public_claims)):
         raise HTTPException(status_code=403, detail="Claiming not allowed")
 
     item.status = ClaimStatus.CLAIMED
