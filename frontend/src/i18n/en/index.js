@@ -124,6 +124,16 @@ export default {
   },
   wishlist: {
     editTitle: 'Edit wishlist',
+    actions: {
+      edit: 'Edit',
+      share: 'Share',
+      collaborators: 'Share with',
+      add: 'Add item',
+      import: 'Import',
+      showArchived: 'Archived',
+      hideArchived: 'Hide archived',
+      more: 'More',
+    },
     newTitle: 'New wishlist',
     title: 'Title',
     description: 'Description',

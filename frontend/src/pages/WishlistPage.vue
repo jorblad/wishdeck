@@ -9,68 +9,75 @@
           v-if="canEdit"
           color="primary"
           dense
+          :round="!showButtonLabels"
           icon="edit"
-          :label="t('wishlist.editTitle')"
+          :label="actionLabel('edit')"
           data-testid="edit-wishlist"
           @click="openEdit"
         />
         <q-btn
           flat
-          round
           dense
+          :round="!showButtonLabels"
           icon="share"
+          :label="actionLabel('share')"
           :disable="wishlist.visibility === 'private'"
           @click="openShare"
         >
-          <q-tooltip>{{ t('wishlist.share') }}</q-tooltip>
+          <q-tooltip v-if="!showButtonLabels">{{ t('wishlist.share') }}</q-tooltip>
         </q-btn>
         <q-btn
           v-if="canManage"
           flat
-          round
           dense
+          :round="!showButtonLabels"
           icon="group_add"
+          :label="actionLabel('collaborators')"
           @click="collaboratorsOpen = true"
         >
-          <q-tooltip>{{ t('collaborators.title') }}</q-tooltip>
+          <q-tooltip v-if="!showButtonLabels">{{ t('collaborators.title') }}</q-tooltip>
         </q-btn>
         <q-btn
           v-if="canEdit"
           flat
-          round
           dense
+          :round="!showButtonLabels"
           icon="add"
+          :label="actionLabel('add')"
           @click="quickAddOpen = true"
         >
-          <q-tooltip>{{ t('quickAdd.add') }}</q-tooltip>
+          <q-tooltip v-if="!showButtonLabels">{{ t('quickAdd.add') }}</q-tooltip>
         </q-btn>
         <q-btn
           v-if="canEdit"
           flat
-          round
           dense
+          :round="!showButtonLabels"
           icon="playlist_add"
+          :label="actionLabel('import')"
           @click="bulkImportOpen = true"
         >
-          <q-tooltip>{{ t('bulkImport.title') }}</q-tooltip>
+          <q-tooltip v-if="!showButtonLabels">{{ t('bulkImport.title') }}</q-tooltip>
         </q-btn>
         <q-btn
           v-if="canEdit"
           flat
-          round
           dense
+          :round="!showButtonLabels"
           :icon="showArchived ? 'unarchive' : 'archive'"
+          :label="actionLabel(showArchived ? 'hideArchived' : 'showArchived')"
           :color="showArchived ? 'warning' : ''"
           @click="showArchived = !showArchived"
         >
-          <q-tooltip>{{ showArchived ? t('item.hideArchived') : t('item.showArchived') }}</q-tooltip>
+          <q-tooltip v-if="!showButtonLabels">{{ showArchived ? t('item.hideArchived') : t('item.showArchived') }}</q-tooltip>
         </q-btn>
         <q-btn
           v-if="canManage"
           flat
-          round
           dense
+          :round="!showButtonLabels"
           icon="more_vert"
+          :label="actionLabel('more')"
         >
           <q-menu>
             <q-list style="min-width: 180px">
@@ -333,6 +340,13 @@ const itemFilterStatus = ref(null);
 const claimsEnabled = computed(
   () => !!wishlist.value?.allow_claims && publicSettings.featureClaims
 );
+
+// Short labels on desktop/laptop widths; phones and tablets keep icon-only
+// buttons with tooltips so the header row stays compact.
+const showButtonLabels = computed(() => $q.screen.gt.sm);
+function actionLabel(key) {
+  return showButtonLabels.value ? t(`wishlist.actions.${key}`) : undefined;
+}
 
 watch(claimsEnabled, (enabled) => {
   if (!enabled) itemFilterStatus.value = null;
