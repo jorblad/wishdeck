@@ -369,10 +369,15 @@ async def public_wishlist(
     request: Request,
     include_archived: bool = False,
     session: AsyncSession = Depends(get_session),
+    user: Optional[User] = Depends(get_optional_user),
 ) -> Wishlist:
     wl = (await session.execute(
         select(Wishlist)
-        .options(selectinload(Wishlist.categories), selectinload(Wishlist.items))
+        .options(
+            selectinload(Wishlist.categories),
+            selectinload(Wishlist.items),
+            selectinload(Wishlist.shares),
+        )
         .where(Wishlist.slug == slug)
     )).scalar_one_or_none()
     if not wl or wl.archived:
@@ -381,6 +386,10 @@ async def public_wishlist(
         raise HTTPException(status_code=403, detail="Private list")
     if not include_archived:
         _exclude_archived_items(wl)
+    # A signed-in owner/collaborator opening the shared link should get the same
+    # editing controls as on the owner route; anonymous visitors stay read-only.
+    if user is not None:
+        _apply_share_flags(wl, user)
     return wl
 
 

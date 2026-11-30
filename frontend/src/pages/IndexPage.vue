@@ -145,13 +145,12 @@
             <q-btn
               dense
               flat
-              round
               icon="edit"
+              :label="t('wishlist.editTitle')"
               :disable="!wl.can_edit"
+              data-testid="edit-wishlist-list"
               @click.stop="openEdit(wl)"
-            >
-              <q-tooltip>{{ $t('wishlist.editTitle') }}</q-tooltip>
-            </q-btn>
+            />
             <q-btn
               dense
               flat

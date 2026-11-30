@@ -236,3 +236,50 @@ async def test_manager_share_can_manage_but_editor_cannot(client):
     assert (
         await client.put(f"/api/v1/wishlists/{wl['id']}", json={"archived": False})
     ).status_code == 200
+
+
+async def test_public_view_reports_edit_rights_for_signed_in_users(client):
+    await register_and_login(client, email="owner@example.com")
+    wl = await _make_wishlist(client, visibility="public")
+    url = f"/api/v1/wishlists/public/{wl['slug']}"
+
+    # Anonymous visitors always see the shared list as read-only.
+    await client.post("/api/v1/auth/logout")
+    anon = (await client.get(url)).json()
+    assert anon["can_edit"] is False
+    assert anon["can_manage"] is False
+
+    # The owner opening the public link still has full editing controls.
+    await client.post("/api/v1/auth/login", json={"username": "owner@example.com", "password": "S3cret!!"})
+    owner = (await client.get(url)).json()
+    assert owner["can_edit"] is True
+    assert owner["can_manage"] is True
+    assert owner["shared_with_me"] is False
+
+    # Collaborators get their grant from the public link as well.
+    await _register(client, "editor@example.com")
+    await _register(client, "viewer@example.com")
+    users = (await client.get("/api/v1/users")).json()
+    editor_id = next(u["id"] for u in users if u["email"] == "editor@example.com")
+    viewer_id = next(u["id"] for u in users if u["email"] == "viewer@example.com")
+    await client.post(
+        f"/api/v1/wishlists/{wl['id']}/shares",
+        json={"user_id": editor_id, "can_edit": True},
+    )
+    await client.post(
+        f"/api/v1/wishlists/{wl['id']}/shares",
+        json={"user_id": viewer_id, "can_edit": False},
+    )
+
+    await client.post("/api/v1/auth/logout")
+    await client.post("/api/v1/auth/login", json={"username": "editor@example.com", "password": "S3cret!!"})
+    editor = (await client.get(url)).json()
+    assert editor["can_edit"] is True
+    assert editor["can_manage"] is False
+    assert editor["shared_with_me"] is True
+
+    await client.post("/api/v1/auth/logout")
+    await client.post("/api/v1/auth/login", json={"username": "viewer@example.com", "password": "S3cret!!"})
+    viewer = (await client.get(url)).json()
+    assert viewer["can_edit"] is False
+    assert viewer["shared_with_me"] is True
