@@ -6,6 +6,15 @@
         <div class="text-h5">{{ wishlist.title }}</div>
         <q-space />
         <q-btn
+          v-if="canEdit"
+          color="primary"
+          dense
+          icon="edit"
+          :label="t('wishlist.editTitle')"
+          data-testid="edit-wishlist"
+          @click="openEdit"
+        />
+        <q-btn
           flat
           round
           dense
@@ -44,16 +53,6 @@
           @click="bulkImportOpen = true"
         >
           <q-tooltip>{{ t('bulkImport.title') }}</q-tooltip>
-        </q-btn>
-        <q-btn
-          v-if="canEdit"
-          flat
-          round
-          dense
-          icon="edit"
-          @click="openEdit"
-        >
-          <q-tooltip>{{ t('wishlist.editTitle') }}</q-tooltip>
         </q-btn>
         <q-btn
           v-if="canEdit"
@@ -416,7 +415,13 @@ function openShareThenEdit() {
 function openEdit() {
   editDialog.value = { open: true, wishlist: wishlist.value };
 }
-function onSaved() {
+function onSaved(data) {
+  // A list made private can no longer be opened from its public link, so move
+  // to the owner view instead of reloading a URL that now returns 403.
+  if (route.name === 'public-wishlist' && data?.visibility === 'private') {
+    router.push({ name: 'owner-wishlist', params: { id: data.id } });
+    return;
+  }
   load();
 }
 function onItemAdded() {

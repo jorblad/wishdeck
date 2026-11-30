@@ -64,6 +64,50 @@ test.describe('WishDeck public surface', () => {
     await expect(page).toHaveURL(/\/wishlists\//);
   });
 
+  test('owner can edit a public wishlist opened from the public directory', async ({ page, browser }) => {
+    const email = `edit_${Date.now()}@example.com`;
+    const title = `Editable Public List ${Date.now()}`;
+    await page.goto('/login');
+    await page.getByRole('button', { name: 'Create an account' }).click();
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password').fill('S3cret!!');
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByText('My Wishlists')).toBeVisible({ timeout: 10000 });
+
+    const created = await page.request.post('/api/v1/wishlists', {
+      data: { title, visibility: 'public' },
+    });
+    expect(created.ok()).toBeTruthy();
+    const { slug } = await created.json();
+
+    // The overview row now has a labelled edit button, not just a pencil icon.
+    await page.goto('/');
+    const overviewEdit = page.getByTestId('edit-wishlist-list');
+    await expect(overviewEdit).toBeVisible();
+    await expect(overviewEdit).toContainText('Edit wishlist');
+
+    // Open the same list from the public directory (the shared slug view).
+    await page.locator('.q-card').filter({ hasText: title }).click();
+    await expect(page).toHaveURL(/\/wishlists\/[^/]+$/);
+
+    const editButton = page.getByTestId('edit-wishlist');
+    await expect(editButton).toBeVisible();
+    await expect(editButton).toContainText('Edit wishlist');
+    await editButton.click();
+
+    const newTitle = `${title} (edited)`;
+    await page.getByLabel('Title').fill(newTitle);
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText(newTitle, { exact: true })).toBeVisible();
+
+    // Anonymous visitors still see the public list as read-only.
+    const anon = await browser.newContext();
+    const anonPage = await anon.newPage();
+    await anonPage.goto(`/wishlists/${slug}`);
+    await expect(anonPage.getByTestId('edit-wishlist')).toHaveCount(0);
+    await anon.close();
+  });
+
   test('public wishlist is browsable anonymously from the start page', async ({ page, browser }) => {
     // Register (authenticated context) and create a PUBLIC wishlist via the API.
     const email = `pub_${Date.now()}@example.com`;
