@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/jorblad/wishdeck/compare/v1.5.1...v1.6.0) (2026-11-30)
+
+
+### ✨ Features
+
+* **settings:** add global item claims switch ([#171](https://github.com/jorblad/wishdeck/issues/171)) ([71b9203](https://github.com/jorblad/wishdeck/commit/71b920334a9ac3f21a075d16f9a01eb6b7d6f6bf))
+
 ## [1.5.1](https://github.com/jorblad/wishdeck/compare/v1.5.0...v1.5.1) (2026-11-30)
 
 
