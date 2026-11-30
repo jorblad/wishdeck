@@ -25,9 +25,9 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'push' || (github.ref == 'refs/heads/main' && inputs.recover_merged_release)
     outputs:
-      release_created: ${{ steps.release.outputs['frontend--release_created'] }}
-      tag_name: ${{ steps.release.outputs['frontend--tag_name'] }}
-      version: ${{ steps.release.outputs['frontend--version'] }}
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
     steps:
       - uses: googleapis/release-please-action@v5
         id: release
