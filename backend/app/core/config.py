@@ -41,7 +41,7 @@ class Settings(BaseSettings):
 
     # --- Core / infrastructure -------------------------------------------
     APP_NAME: str = "WishDeck"
-    APP_VERSION: str = "1.5.1"  # x-release-please-version
+    APP_VERSION: str = "1.6.0"  # x-release-please-version
     ENVIRONMENT: str = "production"  # development | production
     BASE_URL: str = "http://localhost:8000"
     LOG_LEVEL: str = "INFO"
