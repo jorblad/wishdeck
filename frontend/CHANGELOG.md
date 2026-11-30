@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/jorblad/wishdeck/compare/v1.5.0...v1.5.1) (2026-11-30)
+
+
+### 🐛 Bug Fixes
+
+* **wishlists:** require ownership or share to access wishlists ([#168](https://github.com/jorblad/wishdeck/issues/168)) ([ad5f106](https://github.com/jorblad/wishdeck/commit/ad5f106a09ef40cc7523407563c38a7f03ce693c))
+
 ## [1.5.0](https://github.com/jorblad/wishdeck/compare/v1.4.2...v1.5.0) (2026-11-30)
 
 
