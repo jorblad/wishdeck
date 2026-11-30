@@ -124,6 +124,16 @@ export default {
   },
   wishlist: {
     editTitle: 'Redigera önskelista',
+    actions: {
+      edit: 'Redigera',
+      share: 'Dela',
+      collaborators: 'Dela med',
+      add: 'Lägg till',
+      import: 'Importera',
+      showArchived: 'Arkiverade',
+      hideArchived: 'Dölj arkiverade',
+      more: 'Fler',
+    },
     newTitle: 'Ny önskelista',
     title: 'Titel',
     description: 'Beskrivning',
