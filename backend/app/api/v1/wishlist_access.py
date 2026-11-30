@@ -1,4 +1,8 @@
-"""Shared authorization helpers for wishlist access (owner / admin / collaborators)."""
+"""Shared authorization helpers for wishlist access (owner / collaborators).
+
+The admin role grants no special access to wishlists: it is for system
+administration only. An admin needs an ordinary share to edit someone else's list.
+"""
 from __future__ import annotations
 
 from fastapi import HTTPException, status
@@ -18,8 +22,8 @@ async def get_wishlist_or_404(session: AsyncSession, wl_id: str) -> Wishlist:
     return wl
 
 
-def _is_manager(wl: Wishlist, user: User) -> bool:
-    return wl.owner_id == user.id or user.role.value == "admin"
+def _is_owner(wl: Wishlist, user: User) -> bool:
+    return wl.owner_id == user.id
 
 
 def _share_for(wl: Wishlist, user: User) -> WishlistShare | None:
@@ -30,8 +34,8 @@ def _share_for(wl: Wishlist, user: User) -> WishlistShare | None:
 
 
 async def assert_manage(session: AsyncSession, wl: Wishlist, user: User) -> None:
-    """Owner, admin, or a manager-share may add/remove collaborators or delete."""
-    if _is_manager(wl, user):
+    """Owner or a manager-share may add/remove collaborators or delete."""
+    if _is_owner(wl, user):
         return
     share = _share_for(wl, user)
     if share is None or not share.can_manage:
@@ -39,8 +43,8 @@ async def assert_manage(session: AsyncSession, wl: Wishlist, user: User) -> None
 
 
 async def assert_edit(session: AsyncSession, wl: Wishlist, user: User) -> None:
-    """Owner, admin, or a collaborator with can_edit (or can_manage) may edit."""
-    if _is_manager(wl, user):
+    """Owner or a collaborator with can_edit (or can_manage) may edit."""
+    if _is_owner(wl, user):
         return
     share = _share_for(wl, user)
     if share is None or (not share.can_edit and not share.can_manage):
@@ -48,8 +52,8 @@ async def assert_edit(session: AsyncSession, wl: Wishlist, user: User) -> None:
 
 
 async def assert_read(session: AsyncSession, wl: Wishlist, user: User) -> None:
-    """Owner, admin, or any collaborator (view, edit or manage) may read."""
-    if _is_manager(wl, user):
+    """Owner or any collaborator (view, edit or manage) may read."""
+    if _is_owner(wl, user):
         return
     if _share_for(wl, user) is None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")

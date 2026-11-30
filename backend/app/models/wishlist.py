@@ -59,8 +59,9 @@ class WishlistShare(Base, TimestampMixin):
     Roles:
       * ``can_edit``  — may modify the list (items, categories, metadata).
       * ``can_manage`` — may also manage collaborators and delete/archive the
-        whole list (in addition to editing). Owners and admins are always
-        managers; this flag only matters for shared collaborators.
+        whole list (in addition to editing). The owner is always a manager;
+        this flag only matters for shared collaborators (admin role alone
+        grants no access).
     View-only shares have both flags ``False``.
     """
 
