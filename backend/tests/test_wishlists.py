@@ -65,6 +65,37 @@ async def test_claim_respects_flag(client, monkeypatch):
     assert authed.status_code == 200
 
 
+async def test_global_claims_switch_blocks_everyone(client, monkeypatch):
+    await register_and_login(client)
+    wl = await _make_wishlist(client, visibility="public", allow_claims=True)
+    item = (await client.post(
+        f"/api/v1/wishlists/{wl['id']}/items", json={"title": "Gift"}
+    )).json()
+    claim_url = f"/api/v1/wishlists/items/{item['id']}/claim"
+
+    # The global switch overrides both the per-list flag and authentication.
+    monkeypatch.setenv("ALLOW_CLAIMS", "false")
+    assert (await client.post(claim_url)).status_code == 403
+    await client.post("/api/v1/auth/logout")
+    assert (await client.post(claim_url)).status_code == 403
+
+    monkeypatch.setenv("ALLOW_CLAIMS", "true")
+    monkeypatch.setenv("ALLOW_PUBLIC_CLAIMS", "false")
+    assert (await client.post(claim_url)).status_code == 403  # anonymous, public claims off
+    await client.post("/api/v1/auth/login",
+                      json={"username": "owner@example.com", "password": "S3cret!!"})
+    assert (await client.post(claim_url)).status_code == 200
+
+    # With the global switch on, the per-list flag still wins.
+    locked = await _make_wishlist(client, visibility="public", allow_claims=False)
+    locked_item = (await client.post(
+        f"/api/v1/wishlists/{locked['id']}/items", json={"title": "No claims"}
+    )).json()
+    assert (await client.post(
+        f"/api/v1/wishlists/items/{locked_item['id']}/claim"
+    )).status_code == 403
+
+
 def test_parse_bulk_items_extracts_titles_and_urls():
     text = """Bonanza
 Tilläggspaket till settlers från catan (Inte sjöfarare)

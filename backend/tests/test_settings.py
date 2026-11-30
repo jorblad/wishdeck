@@ -36,7 +36,7 @@ async def test_settings_api_structure(client):
     assert resp.status_code == 200
     data = resp.json()["settings"]
     keys = {s["key"] for s in data}
-    assert "ALLOW_PUBLIC_CLAIMS" in keys and "OIDC_ENABLED" in keys
+    assert {"ALLOW_CLAIMS", "ALLOW_PUBLIC_CLAIMS", "OIDC_ENABLED"} <= keys
     for s in data:
         assert {"key", "value", "is_env_overridden", "source", "editable"} <= s.keys()
 

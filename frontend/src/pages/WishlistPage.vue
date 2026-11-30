@@ -112,7 +112,7 @@
       <div class="text-caption q-mb-md">{{ wishlist.description }}</div>
 
       <div class="row q-col-gutter-sm q-mb-md">
-        <div class="col-12" :class="wishlist.allow_claims ? 'col-sm-4' : 'col-sm-6'">
+        <div class="col-12" :class="claimsEnabled ? 'col-sm-4' : 'col-sm-6'">
           <q-select
             v-model="itemSortBy"
             :options="itemSortOptions"
@@ -123,7 +123,7 @@
             map-options
           />
         </div>
-        <div class="col-12" :class="wishlist.allow_claims ? 'col-sm-4' : 'col-sm-6'">
+        <div class="col-12" :class="claimsEnabled ? 'col-sm-4' : 'col-sm-6'">
           <q-select
             v-model="itemFilterCategory"
             :options="categoryFilterOptions"
@@ -135,7 +135,7 @@
             clearable
           />
         </div>
-        <div v-if="wishlist.allow_claims" class="col-12 col-sm-4">
+        <div v-if="claimsEnabled" class="col-12 col-sm-4">
           <q-select
             v-model="itemFilterStatus"
             :options="statusFilterOptions"
@@ -208,7 +208,7 @@
                 </q-btn>
               </template>
               <q-btn
-                v-else-if="wishlist.allow_claims"
+                v-else-if="claimsEnabled"
                 size="sm"
                 :color="item.status === 'open' ? 'primary' : 'grey'"
                 :label="item.status === 'open' ? t('wishlist.claim') : t('wishlist.status.' + item.status)"
@@ -247,7 +247,7 @@
       v-model="itemDialog.open"
       :item="itemDialog.item"
       :is-owner="canEdit"
-      :allow-claims="wishlist ? wishlist.allow_claims : true"
+      :allow-claims="wishlist ? claimsEnabled : true"
       :categories="wishlist ? wishlist.categories : []"
       :wishlist-slug="wishlist ? wishlist.slug : ''"
       @saved="onItemSaved"
@@ -304,6 +304,7 @@ import { useQuasar } from 'quasar';
 import { copyToClipboard } from 'quasar';
 import { api } from 'boot/axios';
 import { useAuthStore } from 'stores/auth';
+import { usePublicSettingsStore } from 'stores/publicSettings';
 import WishlistEditDialog from 'components/WishlistEditDialog.vue';
 import QuickAddDialog from 'components/QuickAddDialog.vue';
 import BulkImportDialog from 'components/BulkImportDialog.vue';
@@ -315,6 +316,7 @@ const router = useRouter();
 const { t } = useI18n();
 const $q = useQuasar();
 const auth = useAuthStore();
+const publicSettings = usePublicSettingsStore();
 const wishlist = ref(null);
 const loading = ref(true);
 const editDialog = ref({ open: false, wishlist: null });
@@ -328,12 +330,13 @@ const itemSortBy = ref('priority');
 const itemFilterCategory = ref(null);
 const itemFilterStatus = ref(null);
 
-watch(
-  () => wishlist.value?.allow_claims,
-  (allow) => {
-    if (!allow) itemFilterStatus.value = null;
-  }
+const claimsEnabled = computed(
+  () => !!wishlist.value?.allow_claims && publicSettings.featureClaims
 );
+
+watch(claimsEnabled, (enabled) => {
+  if (!enabled) itemFilterStatus.value = null;
+});
 
 const itemSortOptions = computed(() => [
   { label: t('wishlist.sort.priority'), value: 'priority' },
@@ -462,7 +465,7 @@ const grouped = computed(() => {
   let items = (wishlist.value.items || []).filter((item) => {
     if (item.archived && !showArchived.value) return false;
     if (itemFilterCategory.value && item.category_id !== itemFilterCategory.value) return false;
-    if (wishlist.value.allow_claims && itemFilterStatus.value && item.status !== itemFilterStatus.value) return false;
+    if (claimsEnabled.value && itemFilterStatus.value && item.status !== itemFilterStatus.value) return false;
     return true;
   });
   items = [...items].sort((a, b) => {
