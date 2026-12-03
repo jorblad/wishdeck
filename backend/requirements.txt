@@ -9,10 +9,10 @@ aiosqlite==0.22.1
 # app/core/config.py, so the operator-provided secret can be used as-is.
 psycopg[binary]==3.3.9
 pydantic==2.14.4
-pydantic-settings==2.16.3
+pydantic-settings==2.16.4
 python-multipart==0.0.34
 httpx2==2.17.0
 beautifulsoup4==4.15.0
 python-jose[cryptography]==3.5.0
-passlib[argon2]==1.9.5
+passlib[argon2]==1.9.6
 argon2-cffi==25.1.0
