@@ -7,7 +7,7 @@ aiosqlite==0.22.1
 # requires an async DBAPI; psycopg3 is used via the `postgresql+psycopg://`
 # dialect. A bare CNPG `postgresql://` URI is rewritten to that dialect in
 # app/core/config.py, so the operator-provided secret can be used as-is.
-psycopg[binary]==3.3.9
+psycopg[binary]==3.3.10
 pydantic==2.14.4
 pydantic-settings==2.16.4
 python-multipart==0.0.34
