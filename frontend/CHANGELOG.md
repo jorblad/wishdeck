@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.7.0](https://github.com/jorblad/wishdeck/compare/v1.6.0...v1.7.0) (2026-12-12)
+
+
+### ✨ Features
+
+* **wishlists:** label actions on desktop, icons on phones ([#173](https://github.com/jorblad/wishdeck/issues/173)) ([67e9c8e](https://github.com/jorblad/wishdeck/commit/67e9c8ee8fdf83fe6be410b91f2d57b8c1781cc9))
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update dependency vue to v3.5.47 ([#180](https://github.com/jorblad/wishdeck/issues/180)) ([814fa53](https://github.com/jorblad/wishdeck/commit/814fa536d04346d8d29135aa8c7fe0a8067fa7d4))
+* **deps:** update dependency vue-i18n to v11.4.25 ([#177](https://github.com/jorblad/wishdeck/issues/177)) ([276ec94](https://github.com/jorblad/wishdeck/commit/276ec94a54c1574415541b69e3e94e2261a503dc))
+* **deps:** update dependency vue-i18n to v11.4.26 ([#186](https://github.com/jorblad/wishdeck/issues/186)) ([f6527a7](https://github.com/jorblad/wishdeck/commit/f6527a7e1046ff2f0882d5ddda7e83c3f611afed))
+* **deps:** update dependency vue-i18n to v11.4.27 ([#189](https://github.com/jorblad/wishdeck/issues/189)) ([861aa45](https://github.com/jorblad/wishdeck/commit/861aa45dd3d3a03b333390530f2d335269721fa6))
+* **deps:** update dependency vue-router to v5.6.0 ([#176](https://github.com/jorblad/wishdeck/issues/176)) ([62b9b88](https://github.com/jorblad/wishdeck/commit/62b9b88fde22724a0fb93b8b155a715880f13ad5))
+* **deps:** update frontend dependencies ([#178](https://github.com/jorblad/wishdeck/issues/178)) ([8863065](https://github.com/jorblad/wishdeck/commit/8863065a745a2a90cc1576ee0531029dda20d2e2))
+* **deps:** update frontend dependencies ([#191](https://github.com/jorblad/wishdeck/issues/191)) ([d22c3f2](https://github.com/jorblad/wishdeck/commit/d22c3f20d2b630d98725c171e36d50cdab747c40))
+* **deps:** update frontend dependencies ([#193](https://github.com/jorblad/wishdeck/issues/193)) ([7958960](https://github.com/jorblad/wishdeck/commit/795896021dd859763f53e1af2fd8d0b7d365537a))
+
 ## [1.6.0](https://github.com/jorblad/wishdeck/compare/v1.5.1...v1.6.0) (2026-11-30)
 
 
