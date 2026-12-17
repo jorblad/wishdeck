@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.7.0](https://github.com/jorblad/wishdeck/compare/v1.6.0...v1.7.0) (2026-12-17)
+
+
+### ✨ Features
+
+* **wishlists:** label actions on desktop, icons on phones ([#173](https://github.com/jorblad/wishdeck/issues/173)) ([67e9c8e](https://github.com/jorblad/wishdeck/commit/67e9c8ee8fdf83fe6be410b91f2d57b8c1781cc9))
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update dependency vue to v3.5.47 ([#180](https://github.com/jorblad/wishdeck/issues/180)) ([814fa53](https://github.com/jorblad/wishdeck/commit/814fa536d04346d8d29135aa8c7fe0a8067fa7d4))
+* **deps:** update dependency vue-i18n to v11.4.25 ([#177](https://github.com/jorblad/wishdeck/issues/177)) ([276ec94](https://github.com/jorblad/wishdeck/commit/276ec94a54c1574415541b69e3e94e2261a503dc))
+* **deps:** update dependency vue-i18n to v11.4.26 ([#186](https://github.com/jorblad/wishdeck/issues/186)) ([f6527a7](https://github.com/jorblad/wishdeck/commit/f6527a7e1046ff2f0882d5ddda7e83c3f611afed))
+* **deps:** update dependency vue-i18n to v11.4.27 ([#189](https://github.com/jorblad/wishdeck/issues/189)) ([861aa45](https://github.com/jorblad/wishdeck/commit/861aa45dd3d3a03b333390530f2d335269721fa6))
+* **deps:** update dependency vue-i18n to v11.5.0 ([#196](https://github.com/jorblad/wishdeck/issues/196)) ([12cbcae](https://github.com/jorblad/wishdeck/commit/12cbcae00f2739080cb8c89fd5a3aa8c660958a2))
+* **deps:** update dependency vue-i18n to v11.5.1 ([#198](https://github.com/jorblad/wishdeck/issues/198)) ([b351565](https://github.com/jorblad/wishdeck/commit/b35156599ea201ebcc197a515f433d7d17cb5377))
+* **deps:** update dependency vue-i18n to v11.5.2 ([#199](https://github.com/jorblad/wishdeck/issues/199)) ([3b7481c](https://github.com/jorblad/wishdeck/commit/3b7481c9c8d5c40f2d683ede30c4ce7ae1245785))
+* **deps:** update dependency vue-router to v5.6.0 ([#176](https://github.com/jorblad/wishdeck/issues/176)) ([62b9b88](https://github.com/jorblad/wishdeck/commit/62b9b88fde22724a0fb93b8b155a715880f13ad5))
+* **deps:** update frontend dependencies ([#178](https://github.com/jorblad/wishdeck/issues/178)) ([8863065](https://github.com/jorblad/wishdeck/commit/8863065a745a2a90cc1576ee0531029dda20d2e2))
+* **deps:** update frontend dependencies ([#191](https://github.com/jorblad/wishdeck/issues/191)) ([d22c3f2](https://github.com/jorblad/wishdeck/commit/d22c3f20d2b630d98725c171e36d50cdab747c40))
+* **deps:** update frontend dependencies ([#193](https://github.com/jorblad/wishdeck/issues/193)) ([7958960](https://github.com/jorblad/wishdeck/commit/795896021dd859763f53e1af2fd8d0b7d365537a))
+* **deps:** update frontend dependencies ([#200](https://github.com/jorblad/wishdeck/issues/200)) ([7c94396](https://github.com/jorblad/wishdeck/commit/7c94396d946b90cd58f761176b8f8c5543f31ea1))
+
 ## [1.6.0](https://github.com/jorblad/wishdeck/compare/v1.5.1...v1.6.0) (2026-11-30)
 
 
