@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.7.1](https://github.com/jorblad/wishdeck/compare/v1.7.0...v1.7.1) (2026-12-19)
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update dependency vue to v3.5.48 ([#206](https://github.com/jorblad/wishdeck/issues/206)) ([d2cbea9](https://github.com/jorblad/wishdeck/commit/d2cbea96460363898da5f2361c36e85518475a03))
+* **deps:** update dependency vue-router to v5.7.6 ([#208](https://github.com/jorblad/wishdeck/issues/208)) ([572dbd4](https://github.com/jorblad/wishdeck/commit/572dbd4c1b40baa01cbb694d6da3d9fe153fd0a8))
+* **deps:** update frontend dependencies ([#204](https://github.com/jorblad/wishdeck/issues/204)) ([8be4466](https://github.com/jorblad/wishdeck/commit/8be446607962495b3654bd203c72ef8a9af37c18))
+
 ## [1.7.0](https://github.com/jorblad/wishdeck/compare/v1.6.0...v1.7.0) (2026-12-17)
 
 
