@@ -3,7 +3,7 @@
  * tested with Vitest and reused by SettingsPage.vue.
  */
 
-export const SECRET_KEYS = ['OIDC_CLIENT_SECRET', 'SECRET_KEY'];
+export const SECRET_KEYS = ['OIDC_CLIENT_SECRET', 'SECRET_KEY', 'RESEND_API_KEY', 'SMTP_PASSWORD'];
 
 export function isSecret(setting) {
   return SECRET_KEYS.includes(setting.key);

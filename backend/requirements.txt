@@ -16,3 +16,5 @@ beautifulsoup4==4.15.0
 python-jose[cryptography]==3.5.0
 passlib[argon2]==1.9.6
 argon2-cffi==25.1.0
+# Encrypts browser push messages (RFC 8291).
+http-ece==1.2.3

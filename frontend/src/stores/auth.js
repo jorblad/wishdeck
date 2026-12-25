@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { api } from 'boot/axios';
+import { disablePush } from 'src/utils/push';
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null);
@@ -17,7 +18,9 @@ export const useAuthStore = defineStore('auth', () => {
     return user.value;
   }
 
-  function logout() {
+  async function logout() {
+    // The next person on this device must not get the admin's notifications.
+    await disablePush().catch(() => {});
     return api.post('/auth/logout').finally(() => {
       user.value = null;
     });

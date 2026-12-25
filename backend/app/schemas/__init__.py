@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import base64
 from datetime import datetime
 from typing import Any, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 # --------------------------------------------------------------------------
@@ -91,6 +92,39 @@ class NewUsersOut(BaseModel):
 
 class NewUsersSeenRequest(BaseModel):
     user_ids: list[str]
+
+
+class PushKeyOut(BaseModel):
+    public_key: str
+
+
+class PushKeys(BaseModel):
+    p256dh: str = Field(..., max_length=128)
+    auth: str = Field(..., max_length=64)
+
+    @field_validator("p256dh", "auth")
+    @classmethod
+    def _right_length(cls, value: str, info: Any) -> str:
+        expected = {"p256dh": 65, "auth": 16}[info.field_name]
+        if len(base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))) != expected:
+            raise ValueError("Not a push key")
+        return value
+
+
+class PushSubscriptionIn(BaseModel):
+    """What the browser's ``PushSubscription.toJSON()`` returns."""
+
+    endpoint: str = Field(..., max_length=1024, pattern="^https://")
+    keys: PushKeys
+
+
+class PushUnsubscribeRequest(BaseModel):
+    endpoint: str
+
+
+class NoticeTestOut(BaseModel):
+    # Channel -> why it failed, or null when it was sent.
+    results: dict[str, Optional[str]]
 
 
 class CreateUserRequest(BaseModel):
@@ -301,6 +335,11 @@ __all__ = [
     "AdminUserOut",
     "NewUsersOut",
     "NewUsersSeenRequest",
+    "PushKeyOut",
+    "PushKeys",
+    "PushSubscriptionIn",
+    "PushUnsubscribeRequest",
+    "NoticeTestOut",
     "OIDCLoginRequest",
     "CategoryBase",
     "CategoryOut",

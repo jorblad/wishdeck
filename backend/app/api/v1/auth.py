@@ -9,9 +9,8 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_admin
-from app.core import login_throttle
+from app.core import admin_notice, login_throttle
 from app.core.config import get_settings, effective_value
-from app.core.registration_notice import send_registration_notice
 from app.core.security import (
     cookie_props,
     create_access_token,
@@ -19,7 +18,7 @@ from app.core.security import (
     verify_password,
 )
 from app.db.session import get_session
-from app.models.core import AuthProvider, User, UserRole
+from app.models.core import AuthProvider, PushSubscription, User, UserRole
 from app.models.gift_exchange import GiftGroup, Person
 from app.models.wishlist import WishlistShare
 from app.schemas import (
@@ -113,13 +112,12 @@ async def _notify_admins(
 ) -> None:
     """Tell the admins that ``user`` signed up, without delaying the sign-up."""
     user.is_new = True
-    url = await effective_value("REGISTRATION_NOTIFY_URL", session)
-    if url:
-        locale = await effective_value("DEFAULT_LOCALE", session)
-        # The request's own commit waits for background tasks. Save the account now,
-        # or its owner can't log in until the push is sent.
-        await session.commit()
-        background_tasks.add_task(send_registration_notice, url, user.full_name, locale)
+    recipients = await admin_notice.prepare(session)
+    notice = admin_notice.registration_notice(recipients, user.full_name, user.email)
+    # The request's own commit waits for background tasks. Save the account now, or
+    # its owner can't log in until the messages are sent.
+    await session.commit()
+    background_tasks.add_task(admin_notice.deliver, recipients, notice)
 
 
 # --------------------------------------------------------------------------
@@ -506,6 +504,7 @@ async def delete_user(
     await session.execute(
         update(Person).where(Person.user_id == user_id).values(user_id=None)
     )
+    await session.execute(delete(PushSubscription).where(PushSubscription.user_id == user_id))
     await session.execute(delete(WishlistShare).where(WishlistShare.user_id == user_id))
     await session.delete(user)
     response.status_code = status.HTTP_204_NO_CONTENT
