@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response,
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.api.deps import get_current_user, get_optional_user
 from app.api.v1.utils import parse_bulk_items, _scrape_link_data
@@ -396,8 +397,13 @@ async def public_wishlist(
 
 
 def _exclude_archived_items(wl: Wishlist) -> None:
-    """Filter archived items out of an eager-loaded wishlist.items collection."""
-    wl.items = [item for item in wl.items if not item.archived]
+    """Filter archived items out of an eager-loaded wishlist.items collection.
+
+    ``set_committed_value`` changes only what is serialized. A plain assignment
+    counts as removing the items, and the ``delete-orphan`` cascade would then
+    delete them from the database when the request commits.
+    """
+    set_committed_value(wl, "items", [item for item in wl.items if not item.archived])
 
 
 def _utcnow():

@@ -576,5 +576,7 @@ async function load(attempt = 1) {
     loading.value = false;
   }
 }
+// Archived items are only sent when asked for, so fetch again when toggled.
+watch(showArchived, () => load());
 onMounted(() => load());
 </script>
