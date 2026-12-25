@@ -150,6 +150,9 @@ class WishItemOut(WishItemBase):
 
     id: str
     wishlist_id: str
+    # Deleted from the list, but still claimed. Such items are never sent to the
+    # person the list is for.
+    removed: bool = False
     # Always "open" for the person the list is for, so gifts stay a surprise.
     status: str
     # Only filled in for signed-in viewers, never for the recipient.

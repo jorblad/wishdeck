@@ -161,6 +161,7 @@ export default {
     copyFailed: 'Kunde inte kopiera länk',
     claim: 'Reservera',
     claimedBy: 'Reserverad av {name}',
+    removedItem: 'Borttagen från önskelistan efter att den reserverades',
     claimedByMe: 'Reserverad av dig',
     boughtByMe: 'Köpt av dig',
     markPurchased: 'Markera som köpt',

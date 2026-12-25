@@ -124,6 +124,11 @@ class WishItem(Base, TimestampMixin):
         Enum(ClaimStatus), default=ClaimStatus.OPEN, nullable=False
     )
     archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
+    # Deleted by the recipient after somebody claimed it. Kept so the giver finds
+    # out; never shown to the recipient.
+    removed: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
     claimed_by: Mapped[str | None] = mapped_column(String(255))
     claimed_by_name: Mapped[str | None] = mapped_column(String(255))
     claimed_at: Mapped[datetime | None] = mapped_column()
