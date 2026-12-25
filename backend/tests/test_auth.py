@@ -36,3 +36,73 @@ async def test_registration_disabled_via_env(client, monkeypatch):
         "/api/v1/auth/register", json={"email": "x@example.com", "password": "S3cret!!"}
     )
     assert r.status_code == 403
+
+
+async def _register(client, email, **extra):
+    return await client.post(
+        "/api/v1/auth/register", json={"email": email, "password": "S3cret!!", **extra}
+    )
+
+
+async def _login(client, email, password="S3cret!!"):
+    return await client.post(
+        "/api/v1/auth/login", json={"username": email, "password": password}
+    )
+
+
+async def test_same_local_part_gets_its_own_username(client):
+    first = await _register(client, "anna@example.com")
+    second = await _register(client, "anna@example.org")
+    assert first.json()["username"] == "anna"
+    assert second.status_code == 201, second.text
+    assert second.json()["username"] == "anna2"
+
+    # A username somebody typed is never changed behind their back.
+    taken = await _register(client, "other@example.com", username="anna")
+    assert taken.status_code == 409
+    assert taken.json()["detail"] == "Username already in use"
+
+
+async def test_email_is_case_insensitive(client):
+    r = await _register(client, " Anna@Example.com ")
+    assert r.json()["email"] == "anna@example.com"
+    assert (await _login(client, "ANNA@example.com")).status_code == 200
+    assert (await _register(client, "ANNA@EXAMPLE.COM")).status_code == 409
+
+
+async def test_login_with_email_stored_before_normalization(client, session_factory):
+    from app.core.security import hash_password
+    from app.models.core import User
+
+    async with session_factory() as session:
+        for email, password in (("Old@example.com", "first-pw"), ("old@example.com", "second-pw")):
+            session.add(User(email=email, hashed_password=hash_password(password)))
+        await session.commit()
+
+    # Two accounts that differ only by case both stay reachable.
+    assert (await _login(client, "Old@example.com", "first-pw")).status_code == 200
+    assert (await _login(client, "old@example.com", "second-pw")).status_code == 200
+
+
+async def test_registration_rejects_short_password_and_bad_email(client):
+    short = await client.post(
+        "/api/v1/auth/register", json={"email": "a@example.com", "password": "short"}
+    )
+    assert short.status_code == 422
+    assert (await _register(client, "not-an-email")).status_code == 422
+
+
+async def test_change_own_password(client):
+    await _register(client, "me@example.com")
+    url = "/api/v1/auth/me/password"
+    body = {"current_password": "S3cret!!", "new_password": "N3w-secret"}
+    assert (await client.put(url, json=body)).status_code == 401
+    await _login(client, "me@example.com")
+
+    wrong = await client.put(url, json={**body, "current_password": "nope"})
+    assert wrong.status_code == 403
+    assert (await client.put(url, json={**body, "new_password": "short"})).status_code == 422
+    assert (await client.put(url, json=body)).status_code == 204
+
+    assert (await _login(client, "me@example.com")).status_code == 401
+    assert (await _login(client, "me@example.com", "N3w-secret")).status_code == 200

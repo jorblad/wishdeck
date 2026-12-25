@@ -93,6 +93,11 @@ class UpdateSelfRequest(BaseModel):
     full_name: Optional[str] = Field(None, max_length=255)
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+
 class UpdateUserRequest(BaseModel):
     email: Optional[str] = None
     username: Optional[str] = None
@@ -269,6 +274,7 @@ __all__ = [
     "TokenResponse",
     "LoginRequest",
     "RegisterRequest",
+    "ChangePasswordRequest",
     "UserOut",
     "OIDCLoginRequest",
     "CategoryBase",

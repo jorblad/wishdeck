@@ -5,7 +5,7 @@ import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_admin
@@ -19,6 +19,7 @@ from app.core.security import (
 from app.db.session import get_session
 from app.models.core import AuthProvider, User, UserRole
 from app.schemas import (
+    ChangePasswordRequest,
     CreateUserRequest,
     LoginRequest,
     OIDCLoginRequest,
@@ -36,6 +37,54 @@ settings = get_settings()
 
 def _set_auth_cookie(response: Response, token: str) -> None:
     response.set_cookie(**cookie_props(), value=token)
+
+
+MIN_PASSWORD_LENGTH = 8
+
+
+def _normalize_email(email: str) -> str:
+    """Emails are compared and stored without regard to case or outer spaces."""
+    email = email.strip().lower()
+    if "@" not in email:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid email"
+        )
+    return email
+
+
+def _check_password(password: str) -> None:
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Password must be at least {MIN_PASSWORD_LENGTH} characters",
+        )
+
+
+async def _find_by_email(session: AsyncSession, email: str) -> User | None:
+    """Find a user by email, ignoring case.
+
+    Accounts created before emails were normalized may differ only by case, so
+    an exact match wins.
+    """
+    email = email.strip()
+    rows = (await session.execute(
+        select(User).where(func.lower(User.email) == email.lower()).order_by(User.created_at)
+    )).scalars().all()
+    return next((u for u in rows if u.email == email), rows[0] if rows else None)
+
+
+async def _choose_username(session: AsyncSession, requested: str | None, email: str) -> str:
+    """Use the requested username if it is free, or derive a free one from the email."""
+    if not requested:
+        return await _unique_username(session, email.split("@")[0])
+    taken = (
+        await session.execute(select(User).where(User.username == requested))
+    ).scalar_one_or_none()
+    if taken:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Username already in use"
+        )
+    return requested
 
 
 async def _unique_username(session: AsyncSession, base: str) -> str:
@@ -62,15 +111,14 @@ async def register(
     if not await effective_value("ENABLE_REGISTRATION", session):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Registration disabled")
 
-    exists = (await session.execute(
-        select(User).where(User.email == payload.email)
-    )).scalar_one_or_none()
-    if exists:
+    email = _normalize_email(payload.email)
+    _check_password(payload.password)
+    if await _find_by_email(session, email):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
 
     user = User(
-        email=payload.email,
-        username=payload.username or payload.email.split("@")[0],
+        email=email,
+        username=await _choose_username(session, payload.username, email),
         full_name=payload.full_name,
         hashed_password=hash_password(payload.password),
         auth_provider=AuthProvider.LOCAL,
@@ -87,9 +135,7 @@ async def login(
     response: Response,
     session: AsyncSession = Depends(get_session),
 ) -> TokenResponse:
-    user = (await session.execute(
-        select(User).where(User.email == payload.username)
-    )).scalar_one_or_none()
+    user = await _find_by_email(session, payload.username)
     if not user or user.auth_provider != AuthProvider.LOCAL or not verify_password(
         payload.password, user.hashed_password
     ):
@@ -125,6 +171,27 @@ async def update_me(
         user.full_name = payload.full_name or None
     await session.flush()
     return user
+
+
+@router.put("/me/password", status_code=status.HTTP_204_NO_CONTENT)
+async def change_own_password(
+    payload: ChangePasswordRequest,
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(get_current_user),
+) -> Response:
+    """Change one's own password. Not available to accounts that sign in with SSO."""
+    if user.auth_provider != AuthProvider.LOCAL:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="This account signs in with SSO"
+        )
+    if not verify_password(payload.current_password, user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Current password is incorrect"
+        )
+    _check_password(payload.new_password)
+    user.hashed_password = hash_password(payload.new_password)
+    await session.flush()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # --------------------------------------------------------------------------
@@ -237,14 +304,13 @@ async def oidc_callback(
     )).scalar_one_or_none()
 
     if user is None:  # JIT provisioning on first login
-        existing = (await session.execute(
-            select(User).where(User.email == email)
-        )).scalar_one_or_none()
+        existing = await _find_by_email(session, email)
         if existing:
             existing.oidc_subject = subject
             existing.auth_provider = AuthProvider.OIDC
             user = existing
         else:
+            email = _normalize_email(email)
             base_username = email.split("@")[0]
             username = await _unique_username(session, base_username)
             user = User(
@@ -282,15 +348,14 @@ async def create_user(
     session: AsyncSession = Depends(get_session),
     _admin: User = Depends(require_admin),
 ) -> User:
-    exists = (await session.execute(
-        select(User).where(User.email == payload.email)
-    )).scalar_one_or_none()
-    if exists:
+    email = _normalize_email(payload.email)
+    _check_password(payload.password)
+    if await _find_by_email(session, email):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
     role = UserRole.ADMIN if payload.role == "admin" else UserRole.USER
     user = User(
-        email=payload.email,
-        username=payload.username or payload.email.split("@")[0],
+        email=email,
+        username=await _choose_username(session, payload.username, email),
         full_name=payload.full_name,
         hashed_password=hash_password(payload.password),
         auth_provider=AuthProvider.LOCAL,
@@ -315,14 +380,13 @@ async def update_user(
     # Profile fields. Empty strings from the UI are normalized to None so a
     # cleared username/name is persisted as NULL rather than an empty string.
     if payload.email is not None and payload.email != user.email:
-        conflict = (
-            await session.execute(select(User).where(User.email == payload.email))
-        ).scalar_one_or_none()
+        email = _normalize_email(payload.email)
+        conflict = await _find_by_email(session, email)
         if conflict and conflict.id != user.id:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT, detail="Email already in use"
             )
-        user.email = payload.email
+        user.email = email
     if payload.username is not None:
         username = payload.username or None
         if username != user.username:
@@ -353,6 +417,7 @@ async def update_user(
             )
         user.is_active = payload.is_active
     if payload.password:
+        _check_password(payload.password)
         user.hashed_password = hash_password(payload.password)
     await session.flush()
     return user

@@ -40,6 +40,45 @@
         </div>
       </q-card-section>
     </q-card>
+
+    <q-card v-if="auth.user?.auth_provider === 'local'" flat bordered style="max-width: 520px">
+      <q-card-section>
+        <div class="text-subtitle1 text-weight-medium q-mb-sm">
+          {{ t('settings.changePassword') }}
+        </div>
+        <q-form @submit.prevent="changePassword">
+          <q-input
+            v-model="currentPassword"
+            :label="t('settings.currentPassword')"
+            type="password"
+            autocomplete="current-password"
+            dense
+            outlined
+            class="q-mb-sm"
+          />
+          <q-input
+            v-model="newPassword"
+            :label="t('settings.newPassword')"
+            :hint="t('login.passwordHint')"
+            type="password"
+            autocomplete="new-password"
+            dense
+            outlined
+          />
+          <div v-if="passwordError" class="bg-negative text-white rounded-borders q-pa-sm q-mt-sm" role="alert">
+            {{ passwordError }}
+          </div>
+          <q-btn
+            type="submit"
+            class="q-mt-md"
+            color="primary"
+            :label="t('settings.changePassword')"
+            :loading="passwordSaving"
+            :disable="!currentPassword || !newPassword"
+          />
+        </q-form>
+      </q-card-section>
+    </q-card>
   </q-page>
 </template>
 
@@ -50,6 +89,7 @@ import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
 import { useAuthStore } from 'stores/auth';
+import { authErrorMessage } from 'src/utils/authErrors';
 
 const { t } = useI18n();
 const $q = useQuasar();
@@ -73,6 +113,29 @@ async function saveProfile() {
     $q.notify({ type: 'negative', message: e.response?.data?.detail || t('common.error') });
   } finally {
     profileSaving.value = false;
+  }
+}
+
+const currentPassword = ref('');
+const newPassword = ref('');
+const passwordSaving = ref(false);
+const passwordError = ref('');
+
+async function changePassword() {
+  passwordSaving.value = true;
+  passwordError.value = '';
+  try {
+    await api.put('/auth/me/password', {
+      current_password: currentPassword.value,
+      new_password: newPassword.value,
+    });
+    currentPassword.value = '';
+    newPassword.value = '';
+    $q.notify({ type: 'positive', message: t('settings.passwordChanged') });
+  } catch (e) {
+    passwordError.value = authErrorMessage(e, t);
+  } finally {
+    passwordSaving.value = false;
   }
 }
 
