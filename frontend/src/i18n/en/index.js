@@ -71,6 +71,7 @@ export default {
     backToLogin: 'Back to login',
     signingIn: 'Signing in…',
     passwordHint: 'The password must be at least 8 characters.',
+    sessionExpired: 'You have been logged out. Sign in to continue.',
     errors: {
       invalidCredentials: 'Wrong email or password. If you have forgotten your password, ask the administrator for a new one.',
       tooManyAttempts: 'Too many failed attempts. Wait five minutes and try again.',
@@ -178,6 +179,7 @@ export default {
     loadFailed: 'Could not load wishlist',
     notFound: 'Wishlist not found',
     privateList: 'This list is private. Ask the person it belongs to to share it with you.',
+    privateSignIn: 'If it has been shared with you, sign in to see it.',
     sort: {
       label: 'Sort items by',
       priority: 'Priority',

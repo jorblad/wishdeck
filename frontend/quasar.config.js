@@ -5,7 +5,7 @@
 const API_PROXY_TARGET = process.env.API_PROXY_TARGET || 'http://localhost:8000';
 module.exports = function (ctx) {
   return {
-      boot: ['pinia', 'i18n', 'axios', 'dark', 'publicSettings', 'analytics'],
+      boot: ['pinia', 'i18n', 'axios', 'session', 'dark', 'publicSettings', 'analytics'],
     css: [],
     extras: ['material-icons'],
     framework: {

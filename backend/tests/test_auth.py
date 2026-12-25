@@ -126,3 +126,29 @@ async def test_password_guessing_is_paused(client, monkeypatch):
 
     now += login_throttle.WINDOW_SECONDS + 1
     assert (await _login(client, "target@example.com")).status_code == 200
+
+
+async def test_a_login_in_use_is_renewed_after_a_day(client, monkeypatch):
+    from app.api import deps
+
+    await _register(client, "u@example.com")
+    await _login(client, "u@example.com")
+    # A new login is left alone.
+    assert "access_token" not in (await client.get("/api/v1/auth/me")).cookies
+
+    now = deps.time.time()
+    monkeypatch.setattr(deps.time, "time", lambda: now + 60 * 60 * 25)
+    renewed = await client.get("/api/v1/wishlists")
+    assert "Max-Age=604800" in renewed.headers["set-cookie"]
+
+    # A disabled account is refused, not renewed.
+    await client.post("/api/v1/auth/logout")
+    await _register(client, "b@example.com")
+    await _login(client, "b@example.com")
+    uid = (await client.get("/api/v1/auth/me")).json()["id"]
+    blocked = client.cookies["access_token"]
+    await _login(client, "u@example.com")
+    await client.put(f"/api/v1/auth/users/{uid}", json={"is_active": False})
+    client.cookies.clear()
+    r = await client.get("/api/v1/auth/me", headers={"Cookie": f"access_token={blocked}"})
+    assert r.status_code == 401 and "set-cookie" not in r.headers

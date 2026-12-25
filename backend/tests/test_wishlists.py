@@ -30,11 +30,16 @@ async def test_public_view_requires_visibility(client):
     await register_and_login(client)
     wl = await _make_wishlist(client, visibility="private")
 
-    r = await client.get(f"/api/v1/wishlists/public/{wl['slug']}")
-    assert r.status_code == 403
+    # The owner can open the link of their own private list, a visitor cannot.
+    url = f"/api/v1/wishlists/public/{wl['slug']}"
+    assert (await client.get(url)).status_code == 200
+    await client.post("/api/v1/auth/logout")
+    assert (await client.get(url)).status_code == 403
 
     # Make it public and fetch anonymously.
+    await register_and_login(client)
     await client.put(f"/api/v1/wishlists/{wl['id']}", json={"visibility": "public"})
+    await client.post("/api/v1/auth/logout")
     anon = (await client.get(f"/api/v1/wishlists/public/{wl['slug']}"))
     assert anon.status_code == 200
 

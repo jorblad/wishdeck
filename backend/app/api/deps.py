@@ -1,20 +1,27 @@
 """Shared FastAPI dependencies (current user from JWT cookie, etc.)."""
 from __future__ import annotations
 
-from fastapi import Depends, HTTPException, Request, status
+import time
+
+from fastapi import Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import decode_token
+from app.core.security import cookie_props, create_access_token, decode_token
 from app.db.session import get_session
 from app.models.core import User
 
 _bearer = HTTPBearer(auto_error=False)
 
+# A login that is in use is renewed at most this often, so people are only logged
+# out after a whole ACCESS_TOKEN_EXPIRE_MINUTES without using the app.
+RENEW_LOGIN_AFTER_SECONDS = 60 * 60 * 24
+
 
 async def get_current_user(
     request: Request,
+    response: Response,
     creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
     session: AsyncSession = Depends(get_session),
 ) -> User:
@@ -36,6 +43,9 @@ async def get_current_user(
     user = (await session.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
     if not user or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User inactive")
+    if not creds and time.time() - payload.get("iat", 0) > RENEW_LOGIN_AFTER_SECONDS:
+        renewed = create_access_token(user.id, {"role": user.role.value})
+        response.set_cookie(**cookie_props(), value=renewed)
     return user
 
 
