@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_admin
+from app.core import login_throttle
 from app.core.config import get_settings, effective_value
 from app.core.security import (
     cookie_props,
@@ -135,14 +136,21 @@ async def login(
     response: Response,
     session: AsyncSession = Depends(get_session),
 ) -> TokenResponse:
+    attempt_key = payload.username.strip().lower()
+    if login_throttle.is_blocked(attempt_key):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many failed logins"
+        )
     user = await _find_by_email(session, payload.username)
     if not user or user.auth_provider != AuthProvider.LOCAL or not verify_password(
         payload.password, user.hashed_password
     ):
+        login_throttle.record_failure(attempt_key)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account disabled")
 
+    login_throttle.clear(attempt_key)
     token = create_access_token(user.id, {"role": user.role.value})
     _set_auth_cookie(response, token)
     return TokenResponse(access_token=token)
