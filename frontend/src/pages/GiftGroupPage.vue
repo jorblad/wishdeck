@@ -82,6 +82,16 @@
       <div class="text-subtitle1 q-mt-lg" v-if="assignments.length">
         {{ t('giftExchange.assignments') }}
       </div>
+      <div
+        v-if="problems.length"
+        class="bg-amber-1 text-dark rounded-borders q-pa-sm q-my-sm"
+        role="status"
+      >
+        <div v-for="p in problems" :key="p.type + p.name">
+          {{ t(`giftExchange.drawProblems.${p.type}`, { name: p.name }) }}
+        </div>
+        <div class="q-mt-xs">{{ t('giftExchange.drawProblems.hint', { year: currentYear }) }}</div>
+      </div>
        <q-list bordered separator v-if="assignments.length">
         <q-item v-for="a in assignments" :key="a.giver_id">
           <q-item-section>
@@ -320,6 +330,7 @@ import { useI18n } from 'vue-i18n';
 import { api } from 'boot/axios';
 import { useAuthStore } from 'stores/auth';
 import { Dialog, useQuasar } from 'quasar';
+import { drawProblems } from 'src/utils/drawProblems';
 import { personErrorMessage } from 'src/utils/personErrors';
 import FamilySelect from 'components/FamilySelect.vue';
 import UserLinkSelect from 'components/UserLinkSelect.vue';
@@ -345,6 +356,16 @@ const historyYears = ref([]);
 
 const isOwner = computed(
   () => group.value && group.value.owner_id === auth.user?.id,
+);
+
+const currentYear = new Date().getFullYear();
+// Last year's draw may still be shown after New Year. That one is history, so
+// changes to the group do not concern it.
+const drawIsCurrent = computed(
+  () => assignments.value.length > 0 && historyYears.value.includes(currentYear),
+);
+const problems = computed(() =>
+  drawIsCurrent.value ? drawProblems(members.value, assignments.value) : [],
 );
 
 const addOpen = ref(false);
@@ -456,7 +477,8 @@ async function saveHistory() {
     assignments,
   });
   historyOpen.value = false;
-  await loadHistoryYears();
+  // Also shows this year's draw again, in case that is the one that was changed.
+  await load();
 }
 
 async function filterPeople(val, update) {
@@ -547,14 +569,28 @@ async function updatePerson() {
 }
 
 async function removeMember(p) {
+  const inDraw =
+    drawIsCurrent.value &&
+    assignments.value.some((a) => a.giver_id === p.id || a.receiver_id === p.id);
   Dialog.create({
     title: t('giftExchange.removeParticipant'),
     message: p.name,
+    ...(inDraw && {
+      options: {
+        type: 'checkbox',
+        model: ['draw'],
+        items: [{ label: t('giftExchange.updateDraw', { name: p.name }), value: 'draw' }],
+      },
+    }),
     cancel: true,
-  }).onOk(async () => {
-    await api.delete(
-      `/gift-exchange/groups/${route.params.id}/members/${p.id}`,
-    );
+  }).onOk(async (chosen) => {
+    try {
+      await api.delete(`/gift-exchange/groups/${route.params.id}/members/${p.id}`, {
+        params: { update_draw: inDraw && chosen.includes('draw') },
+      });
+    } catch {
+      $q.notify({ type: 'negative', message: t('common.error') });
+    }
     await load();
   });
 }
