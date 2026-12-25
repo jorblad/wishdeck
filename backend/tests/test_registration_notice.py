@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import pytest
+from sqlalchemy import select
 
 from app.api.v1 import auth
 from app.core import registration_notice
+from app.models.core import User
 from conftest import register_and_login
 
 TOPIC = "https://ntfy.example.com/secret-topic"
@@ -94,3 +96,18 @@ async def test_unreachable_push_address_does_not_stop_sign_up(client, caplog):
     assert "secret-topic" not in "".join(
         r.getMessage() for r in caplog.records if r.name == registration_notice.logger.name
     )
+
+
+async def test_account_is_saved_before_the_push_is_sent(client, session_factory, monkeypatch):
+    """A slow push must not keep the new person from logging in."""
+    await register_and_login(client)
+    await client.put("/api/v1/settings", json={"values": {"REGISTRATION_NOTIFY_URL": TOPIC}})
+    saved = []
+
+    async def _look_up(url, name, locale):
+        async with session_factory() as session:
+            saved.extend(await session.scalars(select(User.email).where(User.full_name == name)))
+
+    monkeypatch.setattr(auth, "send_registration_notice", _look_up)
+    await _register(client, "anna@example.com", "Anna")
+    assert saved == ["anna@example.com"]

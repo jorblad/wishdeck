@@ -116,6 +116,9 @@ async def _notify_admins(
     url = await effective_value("REGISTRATION_NOTIFY_URL", session)
     if url:
         locale = await effective_value("DEFAULT_LOCALE", session)
+        # The request's own commit waits for background tasks. Save the account now,
+        # or its owner can't log in until the push is sent.
+        await session.commit()
         background_tasks.add_task(send_registration_notice, url, user.full_name, locale)
 
 
