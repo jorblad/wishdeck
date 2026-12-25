@@ -642,7 +642,8 @@ async function unarchiveItem(item) {
 }
 
 async function load(attempt = 1) {
-  loading.value = true;
+  // Replacing the list with a spinner on every reload would lose the scroll position.
+  loading.value = !wishlist.value;
   try {
     const params = showArchived.value ? { include_archived: true } : {};
     const data =

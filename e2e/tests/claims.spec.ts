@@ -50,6 +50,33 @@ test('claims can be undone and stay hidden from the owner', async ({ browser }) 
   await Promise.all([owner.close(), giver.close(), other.close()]);
 });
 
+test('claiming keeps the place in a long list', async ({ browser }) => {
+  const owner = await signedIn(browser, 'Owner3');
+  const list = await (
+    await owner.request.post('/api/v1/wishlists', {
+      data: { title: 'Long list', visibility: 'unlisted' },
+    })
+  ).json();
+  await owner.request.post(`/api/v1/wishlists/${list.id}/items/bulk`, {
+    data: { text: Array.from({ length: 40 }, (_, i) => `Wish number ${i}`).join('\n') },
+  });
+
+  const giver = await signedIn(browser, 'Giver3');
+  const page = await giver.newPage();
+  await page.goto(`/wishlists/${list.slug}`);
+  const buttons = page.getByRole('button', { name: 'Claim', exact: true });
+  await expect(buttons).toHaveCount(40);
+  await buttons.nth(35).scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(300);
+  await buttons.nth(35).click();
+  await expect(page.getByTestId('my-claim')).toBeInViewport();
+  await expect(buttons).toHaveCount(39);
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(before - 100);
+
+  await Promise.all([owner.close(), giver.close()]);
+});
+
 test('a visitor without an account can claim and undo it', async ({ browser }) => {
   const owner = await signedIn(browser, 'Owner2');
   const list = await (
