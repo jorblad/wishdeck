@@ -14,12 +14,12 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import aliased, selectinload
 
 from app.api.deps import get_current_user
 from app.core.config import effective_value
 from app.db.session import get_session
-from app.models.core import User
+from app.models.core import User, UserRole
 from app.models.gift_exchange import GiftDraw, GiftGroup, GiftGroupMembership, Person
 from app.models.wishlist import Wishlist
 from app.schemas import (
@@ -99,8 +99,67 @@ def _current_year() -> int:
     return datetime.now(timezone.utc).year
 
 
-def _member_persons(group: GiftGroup) -> list[Person]:
-    return [m.person for m in group.memberships]
+def _member_persons(group: GiftGroup, user: User) -> list[Person]:
+    return [with_edit_flag(m.person, user) for m in group.memberships]
+
+
+def can_edit_person(person: Person, user: User) -> bool:
+    """An admin, the linked user or whoever added the person may change them.
+
+    Organizing a group with the person in it is not enough, because anyone can
+    create a group and add anybody to it.
+    """
+    return user.role == UserRole.ADMIN or user.id in (person.user_id, person.created_by)
+
+
+def with_edit_flag(person: Person, user: User) -> Person:
+    person.can_edit = can_edit_person(person, user)
+    return person
+
+
+async def assert_user_link_free(
+    session: AsyncSession, user_id: Optional[str], person_id: Optional[str] = None
+) -> None:
+    """An account can be linked to one person only."""
+    if user_id is None:
+        return
+    if await session.get(User, user_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    linked = (
+        await session.execute(select(Person.id).where(Person.user_id == user_id))
+    ).scalar_one_or_none()
+    if linked and linked != person_id:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This user is already linked to another person",
+        )
+
+
+async def is_assigned_giver(session: AsyncSession, person_id: Optional[str], user: User) -> bool:
+    """Whether ``user`` drew the person this year.
+
+    Only draws run by whoever added the person count. Otherwise anyone could make
+    a group of two and draw somebody to get into their private wishlist.
+    """
+    if person_id is None:
+        return False
+    giver, receiver = aliased(Person), aliased(Person)
+    row = (
+        await session.execute(
+            select(GiftDraw.id)
+            .join(GiftGroup, GiftGroup.id == GiftDraw.group_id)
+            .join(giver, giver.id == GiftDraw.giver_id)
+            .join(receiver, receiver.id == GiftDraw.receiver_id)
+            .where(
+                GiftDraw.receiver_id == person_id,
+                GiftDraw.year == _current_year(),
+                giver.user_id == user.id,
+                GiftGroup.owner_id == receiver.created_by,
+            )
+            .limit(1)
+        )
+    ).first()
+    return row is not None
 
 
 async def _wishlist_slugs_by_person(
@@ -150,7 +209,7 @@ async def list_groups(
     result: list[GiftGroupOut] = []
     for g in owned:
         out = GiftGroupOut.model_validate(g)
-        out.members = [PersonOut.model_validate(p) for p in _member_persons(g)]
+        out.members = [PersonOut.model_validate(p) for p in _member_persons(g, user)]
         # Owners who are also participants see their own assignment on the card.
         out.my_assignment = await _my_assignment(session, g, user)
         result.append(out)
@@ -191,7 +250,7 @@ async def get_group(
 
     if role == "owner":
         out = GiftGroupOut.model_validate(group)
-        out.members = [PersonOut.model_validate(p) for p in _member_persons(group)]
+        out.members = [PersonOut.model_validate(p) for p in _member_persons(group, user)]
         return out
 
     # Participant: no member details (family, linked account). The pairings are
@@ -255,7 +314,13 @@ async def add_member(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Person not found"
             )
     elif payload.name:
-        person = Person(name=payload.name, family=payload.family, user_id=payload.user_id)
+        await assert_user_link_free(session, payload.user_id)
+        person = Person(
+            name=payload.name,
+            family=payload.family,
+            user_id=payload.user_id,
+            created_by=user.id,
+        )
         session.add(person)
         await session.flush()
     else:
@@ -277,7 +342,7 @@ async def add_member(
         await session.flush()
 
     await session.refresh(person)
-    return person
+    return with_edit_flag(person, user)
 
 
 @router.delete("/groups/{group_id}/members/{person_id}")
@@ -318,7 +383,7 @@ async def run_draw(
     group = await _load_group(session, group_id)
     await _require_owner(session, group, user)
 
-    persons = _member_persons(group)
+    persons = _member_persons(group, user)
     if len(persons) < 2:
         return GiftDrawResult(
             year=_current_year(),

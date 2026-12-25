@@ -161,10 +161,11 @@ export default {
     allowClaims: 'Tillåt andra att reservera saker',
     uncategorized: 'Okategoriserad',
     linkPerson: 'Kopplad person',
-    linkPersonHint: 'Koppla den här önskelistan till en person så att en julklapps-lottning kan peka på den. Länken visas enligt listans synlighet.',
+    linkPersonHint: 'Koppla den här önskelistan till en person så att en julklapps-lottning kan peka på den. Den som lottas att ge till personen kan öppna listan, även om den är privat.',
     personNone: 'Ingen',
     loadFailed: 'Kunde inte ladda önskelistan',
     notFound: 'Önskelistan hittades inte',
+    privateList: 'Den här listan är privat. Be personen den tillhör att dela den med dig.',
     sort: {
       label: 'Sortera saker efter',
       priority: 'Prioritet',
@@ -374,7 +375,12 @@ export default {
     givesToReceiver: 'Gav till',
     noHistory: 'Inga tidigare år registrerade ännu.',
     linkedWishlist: 'Kopplad önskelista',
-    linkedWishlistHint: 'Koppla en önskelista till den här personen så att en lottning kan peka givare till deras julklappsidéer. Givare ser bara önskelistan om den är delad (publik/olistaad/inbjuden).',
+    linkedWishlistHint: 'Koppla en önskelista till den här personen så att en lottning kan peka givare till deras julklappsidéer. Den som lottas att ge till personen kan öppna listan, även om den är privat.',
     viewWishlist: 'Visa önskelista',
+    errors: {
+      userTaken: 'Användaren är redan kopplad till en annan person.',
+      inGroup: 'Ta bort personen från sina grupper först.',
+      notAllowed: 'Bara personen själv, den som lade till personen eller en administratör kan göra detta.',
+    },
   },
 };

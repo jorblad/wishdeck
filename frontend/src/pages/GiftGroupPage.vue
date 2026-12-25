@@ -37,7 +37,7 @@
           </q-item-section>
           <q-item-section side>
             <div class="row q-gutter-xs">
-              <q-btn dense flat round icon="edit" @click="openEditPerson(p)" />
+              <q-btn v-if="p.can_edit" dense flat round icon="edit" @click="openEditPerson(p)" />
               <q-btn
                 dense
                 flat
@@ -319,11 +319,13 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { api } from 'boot/axios';
 import { useAuthStore } from 'stores/auth';
-import { Dialog } from 'quasar';
+import { Dialog, useQuasar } from 'quasar';
+import { personErrorMessage } from 'src/utils/personErrors';
 import FamilySelect from 'components/FamilySelect.vue';
 import UserLinkSelect from 'components/UserLinkSelect.vue';
 
 const { t } = useI18n();
+const $q = useQuasar();
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
@@ -480,17 +482,22 @@ function openAdd() {
 }
 
 async function saveMember() {
+  let payload;
   if (selectedPersonId.value) {
-    await api.post(`/gift-exchange/groups/${route.params.id}/members`, {
-      person_id: selectedPersonId.value,
-    });
+    payload = { person_id: selectedPersonId.value };
   } else if (newPersonName.value.trim()) {
-    await api.post(`/gift-exchange/groups/${route.params.id}/members`, {
+    payload = {
       name: newPersonName.value.trim(),
-      family: personFamily.value.trim() || null,
+      family: personFamily.value?.trim() || null,
       user_id: linkUserId.value || null,
-    });
+    };
   } else {
+    return;
+  }
+  try {
+    await api.post(`/gift-exchange/groups/${route.params.id}/members`, payload);
+  } catch (e) {
+    $q.notify({ type: 'negative', message: personErrorMessage(e, t) });
     return;
   }
   addOpen.value = false;
@@ -512,6 +519,17 @@ function openEditPerson(p) {
 }
 
 async function savePerson() {
+  try {
+    await updatePerson();
+  } catch (e) {
+    $q.notify({ type: 'negative', message: personErrorMessage(e, t) });
+    return;
+  }
+  editOpen.value = false;
+  await load();
+}
+
+async function updatePerson() {
   await api.put(`/people/${editingPersonId.value}`, {
     name: personForm.value.name,
     family: personForm.value.family || null,
@@ -526,8 +544,6 @@ async function savePerson() {
   } else if (!newId && currentId) {
     await api.put(`/wishlists/${currentId}`, { person_id: null });
   }
-  editOpen.value = false;
-  await load();
 }
 
 async function removeMember(p) {

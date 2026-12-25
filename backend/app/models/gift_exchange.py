@@ -22,6 +22,10 @@ class Person(Base, TimestampMixin):
     user_id: Mapped[str | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), unique=True, index=True, nullable=True
     )
+    # Who added the person. They may change them, like an admin or the linked user.
+    created_by: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
 
     memberships: Mapped[list["GiftGroupMembership"]] = relationship(
         back_populates="person", cascade="all, delete-orphan"

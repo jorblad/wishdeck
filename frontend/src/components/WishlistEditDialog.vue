@@ -106,7 +106,10 @@ const visibilityOptions = computed(() => [
 
 const personOptions = computed(() => [
   { label: t('wishlist.personNone'), value: null },
-  ...people.value.map((p) => ({ label: p.name, value: p.id })),
+  // Only people one may change can be linked, but keep showing the current link.
+  ...people.value
+    .filter((p) => p.can_edit || p.id === props.wishlist?.person_id)
+    .map((p) => ({ label: p.name, value: p.id })),
 ]);
 
 async function loadPeople() {

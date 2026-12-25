@@ -12,6 +12,7 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.api.deps import get_current_user, get_optional_user
+from app.api.v1.gift_exchange import can_edit_person, is_assigned_giver
 from app.api.v1.utils import parse_bulk_items, _scrape_link_data
 from app.api.v1.wishlist_access import (
     assert_edit,
@@ -178,7 +179,14 @@ async def update_wishlist(
         await assert_edit(session, wl, user)
     # Linking this wishlist to a person must not leave another wishlist linked
     # to the same person (person_id is unique).
-    if updates.get("person_id") is not None:
+    if updates.get("person_id") not in (None, wl.person_id):
+        person = await session.get(Person, updates["person_id"])
+        if person is None:
+            raise HTTPException(status_code=404, detail="Person not found")
+        if not can_edit_person(person, user):
+            raise HTTPException(
+                status_code=403, detail="You cannot link a wishlist to this person"
+            )
         await session.execute(
             Wishlist.__table__.update()
             .where(Wishlist.person_id == updates["person_id"])
@@ -345,7 +353,11 @@ async def _get_claimable_item(
     # A private list must look the same as a missing one to everybody else.
     can_see = wl.visibility != Visibility.PRIVATE or (
         user is not None
-        and (wl.owner_id == user.id or any(s.user_id == user.id for s in wl.shares))
+        and (
+            wl.owner_id == user.id
+            or any(s.user_id == user.id for s in wl.shares)
+            or await is_assigned_giver(session, wl.person_id, user)
+        )
     )
     if not can_see or wl.archived or item.archived:
         raise HTTPException(status_code=404, detail="Not found")
@@ -516,7 +528,9 @@ async def public_wishlist(
     )).scalar_one_or_none()
     if not wl or wl.archived:
         raise HTTPException(status_code=404, detail="Not found")
-    if wl.visibility.value == Visibility.PRIVATE.value:
+    if wl.visibility == Visibility.PRIVATE and not (
+        user is not None and await is_assigned_giver(session, wl.person_id, user)
+    ):
         raise HTTPException(status_code=403, detail="Private list")
     await _apply_claim_visibility(session, wl, wl.items, user)
     if not include_archived:
