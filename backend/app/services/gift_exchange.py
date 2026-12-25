@@ -42,33 +42,32 @@ def compute_draw(
         if not allowed[g]:
             return None
 
-    # Most-constrained-variable ordering keeps the backtracking shallow.
-    order = sorted(ids, key=lambda g: len(allowed[g]))
+    # Bipartite matching with augmenting paths (Kuhn's algorithm). It always ends
+    # in polynomial time, also when no assignment exists; plain backtracking can
+    # run for minutes then, and would block the whole server meanwhile. Random
+    # order of givers and receivers makes the result random.
+    order = ids[:]
     rng.shuffle(order)
+    for receivers in allowed.values():
+        rng.shuffle(receivers)
 
-    assign: dict[str, str] = {}
-    used: set[str] = set()
+    giver_of: dict[str, str] = {}
 
-    def backtrack(i: int) -> bool:
-        if i == len(order):
-            return True
-        giver = order[i]
-        candidates = allowed[giver][:]
-        rng.shuffle(candidates)
-        for receiver in candidates:
-            if receiver in used:
+    def place(giver: str, tried: set[str]) -> bool:
+        """Give ``giver`` a receiver, moving earlier givers if that is needed."""
+        for receiver in allowed[giver]:
+            if receiver in tried:
                 continue
-            assign[giver] = receiver
-            used.add(receiver)
-            if backtrack(i + 1):
+            tried.add(receiver)
+            if receiver not in giver_of or place(giver_of[receiver], tried):
+                giver_of[receiver] = giver
                 return True
-            used.discard(receiver)
-            del assign[giver]
         return False
 
-    if not backtrack(0):
-        return None
-    return assign
+    for giver in order:
+        if not place(giver, set()):
+            return None
+    return {giver: receiver for receiver, giver in giver_of.items()}
 
 
 def _same_family(a: Optional[str], b: Optional[str]) -> bool:
