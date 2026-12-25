@@ -257,7 +257,7 @@
         </q-list>
       </q-expansion-item>
     </template>
-    <div v-else class="text-center text-grey">{{ t('wishlist.notFound') }}</div>
+    <div v-else class="text-center text-grey">{{ t(isPrivate ? 'wishlist.privateList' : 'wishlist.notFound') }}</div>
 
     <WishlistEditDialog
       v-model="editDialog.open"
@@ -357,6 +357,7 @@ const auth = useAuthStore();
 const publicSettings = usePublicSettingsStore();
 const wishlist = ref(null);
 const loading = ref(true);
+const isPrivate = ref(false);
 const editDialog = ref({ open: false, wishlist: null });
 const quickAddOpen = ref(false);
 const bulkImportOpen = ref(false);
@@ -646,6 +647,11 @@ async function load(attempt = 1) {
     wishlist.value = data;
   } catch (e) {
     console.error('Wishlist load failed:', e);
+    isPrivate.value = e?.response?.status === 403;
+    if (isPrivate.value) {
+      wishlist.value = null;
+      return;
+    }
     $q.notify({
       type: 'negative',
       message: e?.response?.data?.detail || t('wishlist.loadFailed'),

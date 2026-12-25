@@ -172,10 +172,11 @@ export default {
     allowClaims: 'Allow others to claim items',
     uncategorized: 'Uncategorized',
     linkPerson: 'Linked person',
-    linkPersonHint: 'Link this wishlist to a person so a gift-exchange draw can point to it. The link is shown according to this list\'s visibility.',
+    linkPersonHint: 'Link this wishlist to a person so a gift-exchange draw can point to it. Whoever draws the person can open the list, even if it is private.',
     personNone: 'None',
     loadFailed: 'Could not load wishlist',
     notFound: 'Wishlist not found',
+    privateList: 'This list is private. Ask the person it belongs to to share it with you.',
     sort: {
       label: 'Sort items by',
       priority: 'Priority',
@@ -389,7 +390,12 @@ export default {
     givesToReceiver: 'Gave to',
     noHistory: 'No previous years recorded yet.',
     linkedWishlist: 'Linked wishlist',
-    linkedWishlistHint: 'Link a wishlist to this person so a draw can point givers to their gift ideas. Givers only see the wishlist if it is shared (public/unlisted/invited).',
+    linkedWishlistHint: 'Link a wishlist to this person so a draw can point givers to their gift ideas. Whoever draws the person can open the list, even if it is private.',
     viewWishlist: 'View wishlist',
+    errors: {
+      userTaken: 'This user is already linked to another person.',
+      inGroup: 'Remove the person from their groups first.',
+      notAllowed: 'Only the person themselves, whoever added them or an administrator can do this.',
+    },
   },
 };

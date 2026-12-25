@@ -23,7 +23,7 @@
           </q-item-label>
         </q-item-section>
         <q-item-section side>
-          <div class="row q-gutter-xs">
+          <div v-if="p.can_edit" class="row q-gutter-xs">
             <q-btn dense flat round icon="edit" @click="openEdit(p)" />
             <q-btn
               dense
@@ -82,11 +82,13 @@
 import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from 'boot/axios';
-import { Dialog } from 'quasar';
+import { Dialog, useQuasar } from 'quasar';
+import { personErrorMessage } from 'src/utils/personErrors';
 import FamilySelect from 'components/FamilySelect.vue';
 import UserLinkSelect from 'components/UserLinkSelect.vue';
 
 const { t } = useI18n();
+const $q = useQuasar();
 
 const people = ref([]);
 const open = ref(false);
@@ -124,10 +126,15 @@ async function save() {
     user_id: form.value.user_id || null,
   };
   if (!payload.name) return;
-  if (editing.value) {
-    await api.put(`/people/${editingId.value}`, payload);
-  } else {
-    await api.post('/people', payload);
+  try {
+    if (editing.value) {
+      await api.put(`/people/${editingId.value}`, payload);
+    } else {
+      await api.post('/people', payload);
+    }
+  } catch (e) {
+    $q.notify({ type: 'negative', message: personErrorMessage(e, t) });
+    return;
   }
   open.value = false;
   await load();
@@ -139,7 +146,11 @@ function remove(p) {
     message: p.name,
     cancel: true,
   }).onOk(async () => {
-    await api.delete(`/people/${p.id}`);
+    try {
+      await api.delete(`/people/${p.id}`);
+    } catch (e) {
+      $q.notify({ type: 'negative', message: personErrorMessage(e, t) });
+    }
     await load();
   });
 }
