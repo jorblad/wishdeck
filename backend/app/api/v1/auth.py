@@ -4,13 +4,14 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_admin
 from app.core import login_throttle
 from app.core.config import get_settings, effective_value
+from app.core.registration_notice import send_registration_notice
 from app.core.security import (
     cookie_props,
     create_access_token,
@@ -22,9 +23,12 @@ from app.models.core import AuthProvider, User, UserRole
 from app.models.gift_exchange import GiftGroup, Person
 from app.models.wishlist import WishlistShare
 from app.schemas import (
+    AdminUserOut,
     ChangePasswordRequest,
     CreateUserRequest,
     LoginRequest,
+    NewUsersOut,
+    NewUsersSeenRequest,
     OIDCLoginRequest,
     RegisterRequest,
     TokenResponse,
@@ -104,12 +108,25 @@ async def _unique_username(session: AsyncSession, base: str) -> str:
         candidate = f"{base}{counter}"
 
 
+async def _notify_admins(
+    session: AsyncSession, background_tasks: BackgroundTasks, user: User
+) -> None:
+    """Tell the admins that ``user`` signed up, without delaying the sign-up."""
+    user.is_new = True
+    url = await effective_value("REGISTRATION_NOTIFY_URL", session)
+    if url:
+        locale = await effective_value("DEFAULT_LOCALE", session)
+        background_tasks.add_task(send_registration_notice, url, user.full_name, locale)
+
+
 # --------------------------------------------------------------------------
 # Local auth
 # --------------------------------------------------------------------------
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 async def register(
-    payload: RegisterRequest, session: AsyncSession = Depends(get_session)
+    payload: RegisterRequest,
+    background_tasks: BackgroundTasks,
+    session: AsyncSession = Depends(get_session),
 ) -> User:
     if not await effective_value("ENABLE_REGISTRATION", session):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Registration disabled")
@@ -128,6 +145,8 @@ async def register(
         role=UserRole.ADMIN if not (await session.execute(select(User))).scalars().first() else UserRole.USER,
     )
     session.add(user)
+    if user.role != UserRole.ADMIN:  # the first account is the admin's own
+        await _notify_admins(session, background_tasks, user)
     await session.flush()
     return user
 
@@ -224,6 +243,7 @@ async def oidc_callback(
     payload: OIDCLoginRequest,
     response: Response,
     request: Request,
+    background_tasks: BackgroundTasks,
     session: AsyncSession = Depends(get_session),
 ) -> TokenResponse:
     """Exchange the OIDC authorization code for user info and issue a local JWT.
@@ -333,6 +353,7 @@ async def oidc_callback(
                 role=UserRole.USER,
             )
             session.add(user)
+            await _notify_admins(session, background_tasks, user)
         await session.flush()
 
     jwt_token = create_access_token(user.id, {"role": user.role.value})
@@ -343,13 +364,35 @@ async def oidc_callback(
 # --------------------------------------------------------------------------
 # Admin: user management
 # --------------------------------------------------------------------------
-@router.get("/users", response_model=list[UserOut])
+@router.get("/users", response_model=list[AdminUserOut])
 async def list_users(
     session: AsyncSession = Depends(get_session),
     _admin: User = Depends(require_admin),
 ) -> list[User]:
     rows = (await session.execute(select(User).order_by(User.created_at.desc()))).scalars().all()
     return rows
+
+
+@router.get("/users/new", response_model=NewUsersOut)
+async def count_new_users(
+    session: AsyncSession = Depends(get_session),
+    _admin: User = Depends(require_admin),
+) -> NewUsersOut:
+    """How many people signed up since an admin last looked at the user list."""
+    count = await session.scalar(select(func.count()).where(User.is_new.is_(True)))
+    return NewUsersOut(count=count or 0)
+
+
+@router.post("/users/seen", status_code=status.HTTP_204_NO_CONTENT)
+async def mark_new_users_seen(
+    payload: NewUsersSeenRequest,
+    session: AsyncSession = Depends(get_session),
+    _admin: User = Depends(require_admin),
+) -> Response:
+    await session.execute(
+        update(User).where(User.id.in_(payload.user_ids)).values(is_new=False)
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/users", response_model=UserOut, status_code=status.HTTP_201_CREATED)

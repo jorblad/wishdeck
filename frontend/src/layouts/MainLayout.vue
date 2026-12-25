@@ -10,7 +10,9 @@
           icon="menu"
           :aria-label="$t('menu.title')"
           @click="drawer = !drawer"
-        />
+        >
+          <q-badge v-if="auth.isAdmin && newUsers.count" floating rounded color="red-8" data-testid="new-users-menu" />
+        </q-btn>
         <q-toolbar-title>
           <router-link to="/" class="text-white" style="text-decoration: none; cursor: pointer">
             WishDeck
@@ -26,7 +28,17 @@
           >
             <q-tooltip>{{ $t('theme.toggle') }}</q-tooltip>
           </q-btn>
-          <q-btn v-if="auth.isAuthenticated && auth.isAdmin" flat :label="$t('menu.users')" to="/users" />
+          <q-btn v-if="auth.isAuthenticated && auth.isAdmin" flat :label="$t('menu.users')" to="/users">
+            <q-badge
+              v-if="newUsers.count"
+              color="red-8"
+              text-color="white"
+              class="q-ml-xs"
+              data-testid="new-users"
+              :label="newUsers.count"
+              :aria-label="$t('users.newAccounts', newUsers.count)"
+            />
+          </q-btn>
           <q-btn v-if="auth.isAuthenticated" flat :label="$t('menu.profile')" to="/profile" />
           <q-btn
             v-if="auth.isAuthenticated && publicSettings.featureGiftExchange"
@@ -58,6 +70,14 @@
         <q-item v-if="auth.isAuthenticated && auth.isAdmin" clickable to="/users" @click="drawer = false">
           <q-item-section avatar><q-icon name="people" /></q-item-section>
           <q-item-section>{{ $t('menu.users') }}</q-item-section>
+          <q-item-section v-if="newUsers.count" side>
+            <q-badge
+              color="red-8"
+              text-color="white"
+              :label="newUsers.count"
+              :aria-label="$t('users.newAccounts', newUsers.count)"
+            />
+          </q-item-section>
         </q-item>
         <q-item v-if="auth.isAuthenticated" clickable to="/profile" @click="drawer = false">
           <q-item-section avatar><q-icon name="person" /></q-item-section>
@@ -101,16 +121,19 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import { useAuthStore } from 'stores/auth';
+import { useNewUsersStore } from 'stores/newUsers';
 import { usePublicSettingsStore } from 'stores/publicSettings';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { getDarkMode, setDarkMode } from 'boot/dark';
 
 const $q = useQuasar();
 const auth = useAuthStore();
 const publicSettings = usePublicSettingsStore();
+const newUsers = useNewUsersStore();
+const route = useRoute();
 const router = useRouter();
 const drawer = ref(false);
 
@@ -127,6 +150,14 @@ function cycleDark() {
   const next = order[(order.indexOf(current) + 1) % order.length];
   setDarkMode(next);
 }
+
+// Look for new accounts when an admin signs in, changes page or returns to the app.
+function checkNewUsers() {
+  if (auth.isAdmin && !document.hidden) newUsers.refresh();
+}
+watch(() => [auth.isAdmin, route.path], checkNewUsers, { immediate: true });
+onMounted(() => document.addEventListener('visibilitychange', checkNewUsers));
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', checkNewUsers));
 
 async function onLogout() {
   drawer.value = false;

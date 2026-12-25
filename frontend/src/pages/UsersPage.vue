@@ -19,6 +19,13 @@
       bordered
       :loading="loading"
     >
+      <template #body-cell-email="props">
+        <q-td :props="props">
+          {{ props.value }}
+          <q-badge v-if="props.row.is_new" color="red-8" text-color="white" class="q-ml-xs" :label="t('users.new')" />
+        </q-td>
+      </template>
+
       <template #body-cell-role="props">
         <q-td :props="props">
           <q-chip :color="props.value === 'admin' ? 'deep-purple' : 'grey'" text-color="white" dense>
@@ -103,10 +110,12 @@ import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
 import { useAuthStore } from 'stores/auth';
+import { useNewUsersStore } from 'stores/newUsers';
 
 const { t } = useI18n();
 const $q = useQuasar();
 const auth = useAuthStore();
+const newUsers = useNewUsersStore();
 
 const users = ref([]);
 const loading = ref(false);
@@ -133,6 +142,7 @@ async function load() {
   try {
     const { data } = await api.get('/auth/users');
     users.value = data;
+    newUsers.markSeen(data.filter((u) => u.is_new).map((u) => u.id));
   } catch (e) {
     $q.notify({ type: 'negative', message: e.response?.data?.detail || t('common.error') });
   } finally {

@@ -18,6 +18,7 @@ page (stored in the database with environment variables as defaults).
 | `CORS_ORIGINS` | Allowed CORS origins | Comma-separated. Empty in single-ingress deployments (same-origin cookie auth). |
 | `BASE_URL` | Public base URL | Used to build default OIDC redirect URIs. |
 | `ENABLE_REGISTRATION` | Allow local signup | `true`/`false`. First user is always admin. |
+| `REGISTRATION_NOTIFY_URL` | Push message to the admin when someone creates an account | Address of an [ntfy](https://ntfy.sh) topic, e.g. `https://ntfy.sh/<long-secret-name>`. Install the ntfy app and subscribe to the same topic. The message contains the person's name. Anyone who knows the topic can read it, so pick a name that is hard to guess. Empty = off. |
 | `ALLOWED_EMAIL_DOMAINS` | Restrict local signup | Comma-separated domains; empty = open. |
 | `OIDC_ENABLED` | Enable SSO login | `true`/`false`. |
 | `OIDC_NAME` | Button label for the SSO button | e.g. `Microsoft` or `Entra ID`. |

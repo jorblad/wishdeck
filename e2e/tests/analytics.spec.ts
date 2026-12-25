@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-test('umami analytics script is injected from public settings', async ({ page }) => {
+// One test for both, because only the first account is an admin.
+test('admin sets up analytics and is told about new accounts', async ({ page, playwright, baseURL }) => {
   // First registrant becomes admin.
   const email = `umami_${Date.now()}@example.com`;
   await page.goto('/login');
@@ -22,4 +23,17 @@ test('umami analytics script is injected from public settings', async ({ page })
   const script = page.locator('#umami-analytics');
   await expect(script).toHaveAttribute('data-website-id', 'site-abc-123');
   await expect(script).toHaveAttribute('src', src);
+
+  // Somebody else signs up, and the admin sees it in the menu and in the user list.
+  const visitor = await playwright.request.newContext({ baseURL });
+  const signUp = await visitor.post('/api/v1/auth/register', {
+    data: { email: `newcomer_${Date.now()}@example.com`, password: 'S3cret!!' },
+  });
+  expect(signUp.status()).toBe(201);
+  await visitor.dispose();
+
+  await page.goto('/');
+  await expect(page.getByTestId('new-users')).toBeVisible();
+  await page.getByRole('link', { name: 'Users' }).click();
+  await expect(page.locator('.q-table').getByText('New', { exact: true }).first()).toBeVisible();
 });
