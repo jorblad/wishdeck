@@ -105,11 +105,23 @@
                 :disable="isLocked(s, isAdmin)"
                 :class="{ 'env-locked': s.is_env_overridden }"
               />
+              <q-select
+                v-else-if="s.key === 'SMTP_SECURITY'"
+                v-model="form[s.key]"
+                :options="smtpSecurityOptions"
+                dense
+                outlined
+                emit-value
+                map-options
+                :disable="isLocked(s, isAdmin)"
+                :class="{ 'env-locked': s.is_env_overridden }"
+              />
               <!-- Secret text -->
               <q-input
                 v-else-if="isSecret(s)"
                 v-model="form[s.key]"
                 type="password"
+                autocomplete="new-password"
                 dense
                 outlined
                 :disable="isLocked(s, isAdmin)"
@@ -128,6 +140,7 @@
           </q-item>
         </q-list>
       </q-card>
+      <AdminNoticeCard v-if="group === 'notifications' && isAdmin" :unsaved="hasChanges" />
     </div>
     </template>
   </q-page>
@@ -139,6 +152,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
+import AdminNoticeCard from 'components/AdminNoticeCard.vue';
 import { useAuthStore } from 'stores/auth';
 import {
   collectChanges,
@@ -179,6 +193,12 @@ const visibilityOptions = [
 const localeOptions = [
   { label: 'English', value: 'en' },
   { label: 'Svenska', value: 'sv' },
+];
+
+const smtpSecurityOptions = [
+  { label: 'STARTTLS', value: 'starttls' },
+  { label: 'TLS', value: 'tls' },
+  { label: t('settings.noEncryption'), value: 'none' },
 ];
 
 function goBack() {

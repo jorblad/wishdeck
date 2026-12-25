@@ -40,3 +40,15 @@ test('registering an email that is taken explains why', async ({ page }) => {
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('alert')).toContainText('already an account');
 });
+
+test('a password reset link that no longer works is explained', async ({ page }) => {
+  await page.goto('/reset-password#used-link');
+  await page.getByLabel('New password').fill('N3w-secret');
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(page.getByRole('alert')).toContainText('already been used');
+
+  await page.getByRole('button', { name: 'Get a new link' }).click();
+  await page.getByLabel('Email').fill('nobody@example.com');
+  await page.getByRole('button', { name: 'Send link' }).click();
+  await expect(page.getByRole('status')).toContainText('If there is an account');
+});

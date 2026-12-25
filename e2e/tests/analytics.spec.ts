@@ -36,4 +36,15 @@ test('admin sets up analytics and is told about new accounts', async ({ page, pl
   await expect(page.getByTestId('new-users')).toBeVisible();
   await page.getByRole('link', { name: 'Users' }).click();
   await expect(page.locator('.q-table').getByText('New', { exact: true }).first()).toBeVisible();
+
+  // Notifications are set up in the settings, and a test tells whether they work.
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByText('Nothing is turned on yet.')).toBeVisible();
+  await page.request.put('/api/v1/settings', {
+    data: { values: { SMTP_HOST: '127.0.0.1', SMTP_PORT: 1 } },
+  });
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByText('Email: failed')).toBeVisible();
+  await page.request.put('/api/v1/settings', { data: { values: { SMTP_HOST: '' } } });
 });

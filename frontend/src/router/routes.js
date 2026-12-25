@@ -59,6 +59,11 @@ const routes = [
     component: () => import('pages/LoginPage.vue'),
   },
   {
+    path: '/reset-password',
+    name: 'reset-password',
+    component: () => import('pages/ResetPasswordPage.vue'),
+  },
+  {
     path: '/oidc/callback',
     name: 'oidc-callback',
     component: () => import('pages/OidcCallback.vue'),

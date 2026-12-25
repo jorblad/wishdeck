@@ -48,6 +48,20 @@ class User(Base, TimestampMixin):
     )
 
 
+class PushSubscription(Base, TimestampMixin):
+    """A browser that an admin wants notifications on."""
+
+    __tablename__ = "push_subscriptions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    endpoint: Mapped[str] = mapped_column(String(1024), unique=True, nullable=False)
+    p256dh: Mapped[str] = mapped_column(String(128), nullable=False)
+    auth: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
 class SystemSetting(Base, TimestampMixin):
     """Layer 1 of the hierarchical settings engine (UI-editable key/value)."""
 
@@ -62,4 +76,4 @@ class SystemSetting(Base, TimestampMixin):
     is_public: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
 
-__all__ = ["User", "SystemSetting", "AuthProvider", "UserRole", "_uuid"]
+__all__ = ["User", "PushSubscription", "SystemSetting", "AuthProvider", "UserRole", "_uuid"]

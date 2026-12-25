@@ -28,5 +28,8 @@ export const usePublicSettingsStore = defineStore('publicSettings', () => {
     () => String(settings.value?.ALLOW_CLAIMS) !== 'false',
   );
 
-  return { settings, loaded, load, featureGiftExchange, featureClaims };
+  // Needs email and the site's address, so older or unconfigured servers don't have it.
+  const passwordReset = computed(() => settings.value?.PASSWORD_RESET_AVAILABLE === true);
+
+  return { settings, loaded, load, featureGiftExchange, featureClaims, passwordReset };
 });

@@ -56,10 +56,8 @@ module.exports = function (ctx) {
     },
     pwa: {
       workboxMode: 'GenerateSW',
-      workboxOptions: {
-        skipWaiting: true,
-        clientsClaim: true,
-        navigateFallback: 'index.html',
+      extendPWAGenerateSWOptions(options) {
+        options.importScripts = ['push-sw.js']; // shows push notifications
       },
     },
   };

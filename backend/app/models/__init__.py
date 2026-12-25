@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from app.db.base import Base  # noqa: F401
-from app.models.core import AuthProvider, SystemSetting, User, UserRole
+from app.models.core import AuthProvider, PushSubscription, SystemSetting, User, UserRole
 from app.models.wishlist import (
     Category,
     ClaimStatus,
@@ -18,6 +18,7 @@ __all__ = [
     "UserRole",
     "AuthProvider",
     "SystemSetting",
+    "PushSubscription",
     "Wishlist",
     "Visibility",
     "WishItem",

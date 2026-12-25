@@ -15,6 +15,7 @@ describe('authErrorMessage', () => {
     'Email already registered',
     'Username already in use',
     'Invalid email',
+    'Invalid or expired reset link',
     'Current password is incorrect',
     'Password must be at least 8 characters',
   ])('translates "%s" in both languages', (detail) => {
