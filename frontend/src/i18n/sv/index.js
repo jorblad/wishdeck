@@ -369,6 +369,7 @@ export default {
     addMember: 'Lägg till medlem',
     runDraw: 'Genomför lottning',
     drawConfirm: 'Genomför lottningen? Varje deltagare tilldelas en mottagare.',
+    redrawConfirm: 'Det finns redan en lottning. Om du lottar igen ersätts den, och deltagarna kan få någon ny att ge till. Någon kan redan ha köpt en present.',
     assignments: 'Tilldelningar',
     showAssignments: 'Medlemmar kan se alla tilldelningar',
     showAssignmentsHint: 'När det är av ser medlemmar bara vem de själva ger till.',

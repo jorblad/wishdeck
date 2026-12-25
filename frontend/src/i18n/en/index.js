@@ -369,6 +369,7 @@ export default {
     addMember: 'Add member',
     runDraw: 'Run draw',
     drawConfirm: 'Run the draw? Each participant is assigned a recipient.',
+    redrawConfirm: 'A draw has already been made. If you run it again, it is replaced and people may get somebody new. Somebody may already have bought a gift.',
     assignments: 'Assignments',
     showAssignments: 'Members can see all assignments',
     showAssignmentsHint: 'When off, members only see who they are giving to themselves.',

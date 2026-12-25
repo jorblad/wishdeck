@@ -8,11 +8,11 @@ organizer has turned on ``show_assignments`` for the group.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
@@ -95,8 +95,34 @@ async def _require_owner(session: AsyncSession, group: GiftGroup, user: User) ->
         )
 
 
+def _today() -> date:
+    return datetime.now(timezone.utc).date()
+
+
 def _current_year() -> int:
-    return datetime.now(timezone.utc).year
+    return _today().year
+
+
+def _open_years() -> list[int]:
+    """Years whose draws may still be in use, newest first.
+
+    Gifts for a Christmas draw are sometimes handed over after New Year, so last
+    year's draw stays open through February.
+    """
+    today = _today()
+    return [today.year, today.year - 1] if today.month <= 2 else [today.year]
+
+
+async def _draw_year(session: AsyncSession, group_id: str) -> int:
+    """The year of the draw to show: the newest open one, or this year if none."""
+    newest = (
+        await session.execute(
+            select(func.max(GiftDraw.year)).where(
+                GiftDraw.group_id == group_id, GiftDraw.year.in_(_open_years())
+            )
+        )
+    ).scalar_one_or_none()
+    return newest or _current_year()
 
 
 def _member_persons(group: GiftGroup, user: User) -> list[Person]:
@@ -136,7 +162,7 @@ async def assert_user_link_free(
 
 
 async def is_assigned_giver(session: AsyncSession, person_id: Optional[str], user: User) -> bool:
-    """Whether ``user`` drew the person this year.
+    """Whether ``user`` drew the person in a draw that is still in use.
 
     Only draws run by whoever added the person count. Otherwise anyone could make
     a group of two and draw somebody to get into their private wishlist.
@@ -152,7 +178,7 @@ async def is_assigned_giver(session: AsyncSession, person_id: Optional[str], use
             .join(receiver, receiver.id == GiftDraw.receiver_id)
             .where(
                 GiftDraw.receiver_id == person_id,
-                GiftDraw.year == _current_year(),
+                GiftDraw.year.in_(_open_years()),
                 giver.user_id == user.id,
                 GiftGroup.owner_id == receiver.created_by,
             )
@@ -466,7 +492,7 @@ async def get_assignments(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="The organizer has not made the assignments visible to members",
         )
-    year = year or _current_year()
+    year = year or await _draw_year(session, group.id)
     rows = (
         await session.execute(
             select(GiftDraw).where(
@@ -666,7 +692,7 @@ async def _my_assignment(
     ).scalar_one_or_none()
     if membership is None:
         return None
-    year = _current_year()
+    year = await _draw_year(session, group.id)
     draw = (
         await session.execute(
             select(GiftDraw).where(

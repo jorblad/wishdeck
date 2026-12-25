@@ -92,6 +92,8 @@ async def create_wishlist(
     visibility = payload.visibility
     if visibility not in [v.value for v in Visibility]:
         raise HTTPException(status_code=422, detail="Invalid visibility")
+    if payload.person_id is not None:
+        await _prepare_person_link(session, payload.person_id, user)
     wl = Wishlist(
         owner_id=user.id,
         slug=str(uuid.uuid4()),
@@ -178,22 +180,8 @@ async def update_wishlist(
         await assert_manage(session, wl, user)
     else:
         await assert_edit(session, wl, user)
-    # Linking this wishlist to a person must not leave another wishlist linked
-    # to the same person (person_id is unique).
     if updates.get("person_id") not in (None, wl.person_id):
-        person = await session.get(Person, updates["person_id"])
-        if person is None:
-            raise HTTPException(status_code=404, detail="Person not found")
-        if not can_edit_person(person, user):
-            raise HTTPException(
-                status_code=403, detail="You cannot link a wishlist to this person"
-            )
-        await session.execute(
-            Wishlist.__table__.update()
-            .where(Wishlist.person_id == updates["person_id"])
-            .where(Wishlist.id != wl.id)
-            .values(person_id=None)
-        )
+        await _prepare_person_link(session, updates["person_id"], user)
     for k, v in updates.items():
         setattr(wl, k, Visibility(v) if k == "visibility" else v)
     await session.flush()
@@ -201,6 +189,23 @@ async def update_wishlist(
     _apply_share_flags(wl, user)
     await _apply_claim_visibility(session, wl, wl.items, user)
     return wl
+
+
+async def _prepare_person_link(session: AsyncSession, person_id: str, user: User) -> None:
+    """Check that ``user`` may link a wishlist to the person, and make room for it.
+
+    ``person_id`` is unique, so a wishlist that is linked already is unlinked.
+    """
+    person = await session.get(Person, person_id)
+    if person is None:
+        raise HTTPException(status_code=404, detail="Person not found")
+    if not can_edit_person(person, user):
+        raise HTTPException(
+            status_code=403, detail="You cannot link a wishlist to this person"
+        )
+    await session.execute(
+        update(Wishlist).where(Wishlist.person_id == person_id).values(person_id=None)
+    )
 
 
 @router.delete("/{wishlist_id}")

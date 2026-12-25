@@ -183,7 +183,8 @@ class WishlistBase(BaseModel):
 
 
 class WishlistCreate(WishlistBase):
-    pass
+    # Link the new wishlist to a global Person (Gift Exchange).
+    person_id: Optional[str] = None
 
 
 class WishlistUpdate(BaseModel):
