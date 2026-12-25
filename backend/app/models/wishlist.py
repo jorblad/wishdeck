@@ -4,7 +4,7 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, Enum, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Enum, ForeignKey, String, Text, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -127,7 +127,7 @@ class WishItem(Base, TimestampMixin):
     # Deleted by the recipient after somebody claimed it. Kept so the giver finds
     # out; never shown to the recipient.
     removed: Mapped[bool] = mapped_column(
-        Boolean, default=False, server_default="false", nullable=False
+        Boolean, default=False, server_default=false(), nullable=False
     )
     claimed_by: Mapped[str | None] = mapped_column(String(255))
     claimed_by_name: Mapped[str | None] = mapped_column(String(255))
