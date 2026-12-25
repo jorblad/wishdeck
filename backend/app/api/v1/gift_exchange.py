@@ -2,8 +2,8 @@
 
 Endpoints are gated behind the ``ENABLE_GIFT_EXCHANGE`` feature flag and require
 authentication. The organizer (group owner) manages groups, members and runs the
-draw; account-holding members (a person linked to the user) may only read their
-own assignment.
+draw; account-holding members (a person linked to the user) have read-only access
+to their own assignment and to the full list of who gives to whom.
 """
 from __future__ import annotations
 
@@ -193,7 +193,8 @@ async def get_group(
         out.members = [PersonOut.model_validate(p) for p in _member_persons(group)]
         return out
 
-    # Participant: only reveal their own assignment, never the member list.
+    # Participant: no member details (family, linked account). The pairings are
+    # served by the assignments endpoint.
     my = await _my_assignment(session, group, user)
     out = GiftGroupOut.model_validate(group)
     out.members = []
@@ -385,8 +386,11 @@ async def get_assignments(
     session: AsyncSession = Depends(get_session),
     user: User = Depends(get_current_user),
 ) -> list[GiftAssignmentOut]:
+    """Who gives to whom. Readable by the organizer and every linked member."""
     group = await _load_group(session, group_id)
-    await _require_owner(session, group, user)
+    role = await _access_role(session, group, user)
+    if role is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Group not found")
     year = year or _current_year()
     rows = (
         await session.execute(
@@ -404,7 +408,11 @@ async def get_assignments(
             await session.execute(select(Person).where(Person.id.in_(ids)))
         ).scalars().all()
     }
-    slug_by_person = await _wishlist_slugs_by_person(session, ids)
+    # Knowing the slug is enough to open an unlisted wishlist, so members only get
+    # their own receiver's (via my_assignment), not everyone's.
+    slug_by_person = (
+        await _wishlist_slugs_by_person(session, ids) if role == "owner" else {}
+    )
     return [
         GiftAssignmentOut(
             giver_id=r.giver_id,

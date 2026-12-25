@@ -341,7 +341,7 @@ export default {
     linked: 'Kopplad',
     addMember: 'Lägg till medlem',
     runDraw: 'Genomför lottning',
-    drawConfirm: 'Genomför lottningen? Varje deltagare tilldelas en mottagare.',
+    drawConfirm: 'Genomför lottningen? Varje deltagare tilldelas en mottagare, och alla i gruppen kan se vem som ger till vem.',
     assignments: 'Tilldelningar',
     givesTo: '{giver} ger till {receiver}',
     noAssignments: 'Ingen lottning har gjorts ännu.',

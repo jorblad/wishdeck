@@ -341,7 +341,7 @@ export default {
     linked: 'Linked',
     addMember: 'Add member',
     runDraw: 'Run draw',
-    drawConfirm: 'Run the draw? Each participant is assigned a recipient.',
+    drawConfirm: 'Run the draw? Each participant is assigned a recipient, and everyone in the group can see who gives to whom.',
     assignments: 'Assignments',
     givesTo: '{giver} gives to {receiver}',
     noAssignments: 'No draw has been run yet.',

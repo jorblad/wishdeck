@@ -151,11 +151,22 @@
         </q-card-section>
       </q-card>
       <q-banner
-        v-else
+        v-else-if="!loading && !assignments.length"
         class="bg-grey-2 text-dark dark:bg-grey-9 dark:text-white rounded-borders"
       >
         {{ t('giftExchange.noAssignments') }}
       </q-banner>
+
+      <template v-if="assignments.length">
+        <div class="text-subtitle1 q-mt-lg">{{ t('giftExchange.assignments') }}</div>
+        <q-list bordered separator>
+          <q-item v-for="a in assignments" :key="a.giver_id">
+            <q-item-section>
+              {{ t('giftExchange.givesTo', { giver: a.giver_name, receiver: a.receiver_name }) }}
+            </q-item-section>
+          </q-item>
+        </q-list>
+      </template>
     </template>
 
     <!-- Add member dialog -->
@@ -354,12 +365,12 @@ async function load() {
   try {
     const { data } = await api.get(`/gift-exchange/groups/${route.params.id}`);
     group.value = data;
+    const { data: a } = await api.get(
+      `/gift-exchange/groups/${route.params.id}/assignments`,
+    );
+    assignments.value = a || [];
     if (isOwner.value) {
       members.value = data.members || [];
-      const { data: a } = await api.get(
-        `/gift-exchange/groups/${route.params.id}/assignments`,
-      );
-      assignments.value = a || [];
       await loadHistoryYears();
     } else {
       members.value = [];
