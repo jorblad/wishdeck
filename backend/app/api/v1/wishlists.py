@@ -395,8 +395,34 @@ async def _get_own_claim(
     return item
 
 
+async def _get_releasable_claim(
+    session: AsyncSession, item_id: str, user: Optional[User], claim_token: Optional[str]
+) -> WishItem:
+    if user is not None:
+        item = await session.get(WishItem, item_id)
+        if item and item.id in await _abandoned_claims(session, [item]):
+            # Raises unless the user can see the list and is not the recipient.
+            return await _get_claimable_item(session, item_id, user)
+    return await _get_own_claim(session, item_id, user, claim_token)
+
+
+async def _abandoned_claims(session: AsyncSession, items: list[WishItem]) -> set[str]:
+    """IDs of claimed items whose claimer has no account that can be signed in to."""
+    claimers = {i.id: i.claimed_by or "" for i in items if i.status != ClaimStatus.OPEN}
+    accounts = {c for c in claimers.values() if c and not c.startswith(ANONYMOUS_PREFIX)}
+    active = set()
+    if accounts:
+        active = set((await session.execute(
+            select(User.id).where(User.id.in_(accounts), User.is_active.is_(True))
+        )).scalars())
+    return {item_id for item_id, claimer in claimers.items() if claimer not in active}
+
+
+ANONYMOUS_PREFIX = "anon:"
+
+
 def _anonymous_claimer(token: str) -> str:
-    return f"anon:{token}"
+    return f"{ANONYMOUS_PREFIX}{token}"
 
 
 @router.post("/items/{item_id}/claim", response_model=ClaimOut)
@@ -444,8 +470,8 @@ async def release_claim(
     session: AsyncSession = Depends(get_session),
     user: Optional[User] = Depends(get_optional_user),
 ) -> Response:
-    """Give up one's own claim, so somebody else can take the item."""
-    item = await _get_own_claim(session, item_id, user, x_claim_token)
+    """Release one's own claim, or an abandoned one, so somebody else can take the item."""
+    item = await _get_releasable_claim(session, item_id, user, x_claim_token)
     item.status = ClaimStatus.OPEN
     item.claimed_by = item.claimed_by_name = item.claimed_at = None
     await session.flush()
@@ -491,7 +517,11 @@ async def _apply_claim_visibility(
     ``set_committed_value`` keeps these changes out of the database.
     """
     wl.is_recipient = await _is_recipient(session, wl, user)
+    abandoned = (
+        set() if user is None or wl.is_recipient else await _abandoned_claims(session, items)
+    )
     for item in items:
+        item.claim_abandoned = item.id in abandoned
         item.claimed_by_me = (
             not wl.is_recipient and user is not None and item.claimed_by == user.id
         )

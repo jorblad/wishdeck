@@ -245,6 +245,24 @@
                 </q-menu>
               </q-btn>
               <q-btn
+                v-else-if="showClaims && item.claim_abandoned"
+                size="sm"
+                color="grey-8"
+                icon-right="arrow_drop_down"
+                data-testid="abandoned-claim"
+                :label="t('wishlist.status.' + item.status)"
+                @click.stop
+              >
+                <q-menu>
+                  <q-list style="min-width: 200px">
+                    <q-item v-close-popup clickable @click="releaseAbandoned(item)">
+                      <q-item-section avatar><q-icon name="undo" /></q-item-section>
+                      <q-item-section>{{ t('wishlist.releaseAbandoned') }}</q-item-section>
+                    </q-item>
+                  </q-list>
+                </q-menu>
+              </q-btn>
+              <q-btn
                 v-else-if="showClaims"
                 size="sm"
                 :color="item.status === 'open' ? 'primary' : 'grey'"
@@ -566,6 +584,15 @@ async function releaseClaim(item) {
     await api.delete(`/wishlists/items/${item.id}/claim`, { headers: claimHeaders(item.id) });
     removeClaimToken(item.id);
   });
+}
+function releaseAbandoned(item) {
+  $q.dialog({
+    title: t('wishlist.releaseAbandoned'),
+    message: t('wishlist.releaseAbandonedHint', {
+      name: item.claimed_by_name || t('wishlist.somebody'),
+    }),
+    cancel: true,
+  }).onOk(() => releaseClaim(item));
 }
 async function markPurchased(item) {
   await runClaimAction(() =>

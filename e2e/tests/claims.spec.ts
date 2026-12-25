@@ -75,3 +75,28 @@ test('a visitor without an account can claim and undo it', async ({ browser }) =
 
   await Promise.all([owner.close(), visitor.close()]);
 });
+
+test('a claim made without an account can be released by another giver', async ({ browser }) => {
+  const owner = await signedIn(browser, 'Owner4');
+  const list = await (
+    await owner.request.post('/api/v1/wishlists', {
+      data: { title: 'Stuck list', visibility: 'unlisted' },
+    })
+  ).json();
+  const item = await (
+    await owner.request.post(`/api/v1/wishlists/${list.id}/items`, { data: { title: 'Lamp' } })
+  ).json();
+  const visitor = await browser.newContext();
+  await visitor.request.post(`/api/v1/wishlists/items/${item.id}/claim?claimer_name=Grandpa`);
+
+  const giver = await signedIn(browser, 'Giver4');
+  const page = await giver.newPage();
+  await page.goto(`/wishlists/${list.slug}`);
+  await page.getByTestId('abandoned-claim').click();
+  await page.getByText('Release the claim').click();
+  await expect(page.getByText('Grandpa claimed this without an account')).toBeVisible();
+  await page.getByRole('button', { name: 'OK' }).click();
+  await expect(page.getByRole('button', { name: 'Claim', exact: true })).toBeVisible();
+
+  await Promise.all([owner.close(), visitor.close(), giver.close()]);
+});
