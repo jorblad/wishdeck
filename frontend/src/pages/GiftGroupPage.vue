@@ -68,6 +68,17 @@
         />
       </div>
 
+      <q-toggle
+        class="q-mt-md"
+        :model-value="group.show_assignments"
+        :disable="savingVisibility"
+        :label="t('giftExchange.showAssignments')"
+        @update:model-value="setShowAssignments"
+      />
+      <div class="text-caption text-grey-7">
+        {{ t('giftExchange.showAssignmentsHint') }}
+      </div>
+
       <div class="text-subtitle1 q-mt-lg" v-if="assignments.length">
         {{ t('giftExchange.assignments') }}
       </div>
@@ -151,11 +162,22 @@
         </q-card-section>
       </q-card>
       <q-banner
-        v-else
+        v-else-if="!loading && !assignments.length"
         class="bg-grey-2 text-dark dark:bg-grey-9 dark:text-white rounded-borders"
       >
         {{ t('giftExchange.noAssignments') }}
       </q-banner>
+
+      <template v-if="assignments.length">
+        <div class="text-subtitle1 q-mt-lg">{{ t('giftExchange.assignments') }}</div>
+        <q-list bordered separator>
+          <q-item v-for="a in assignments" :key="a.giver_id">
+            <q-item-section>
+              {{ t('giftExchange.givesTo', { giver: a.giver_name, receiver: a.receiver_name }) }}
+            </q-item-section>
+          </q-item>
+        </q-list>
+      </template>
     </template>
 
     <!-- Add member dialog -->
@@ -312,6 +334,7 @@ const members = ref([]);
 const assignments = ref([]);
 const myAssignment = ref(null);
 const drawError = ref('');
+const savingVisibility = ref(false);
 
 const historyOpen = ref(false);
 const historyYear = ref(new Date().getFullYear() - 1);
@@ -354,12 +377,16 @@ async function load() {
   try {
     const { data } = await api.get(`/gift-exchange/groups/${route.params.id}`);
     group.value = data;
-    if (isOwner.value) {
-      members.value = data.members || [];
+    if (isOwner.value || data.show_assignments) {
       const { data: a } = await api.get(
         `/gift-exchange/groups/${route.params.id}/assignments`,
       );
       assignments.value = a || [];
+    } else {
+      assignments.value = [];
+    }
+    if (isOwner.value) {
+      members.value = data.members || [];
       await loadHistoryYears();
     } else {
       members.value = [];
@@ -532,6 +559,18 @@ async function runDraw() {
     assignments.value = data.assignments || [];
     await load();
   });
+}
+
+async function setShowAssignments(value) {
+  savingVisibility.value = true;
+  try {
+    const { data } = await api.put(`/gift-exchange/groups/${route.params.id}`, {
+      show_assignments: value,
+    });
+    group.value.show_assignments = data.show_assignments;
+  } finally {
+    savingVisibility.value = false;
+  }
 }
 
 async function removeGroup() {

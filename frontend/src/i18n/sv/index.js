@@ -343,6 +343,8 @@ export default {
     runDraw: 'Genomför lottning',
     drawConfirm: 'Genomför lottningen? Varje deltagare tilldelas en mottagare.',
     assignments: 'Tilldelningar',
+    showAssignments: 'Medlemmar kan se alla tilldelningar',
+    showAssignmentsHint: 'När det är av ser medlemmar bara vem de själva ger till.',
     givesTo: '{giver} ger till {receiver}',
     noAssignments: 'Ingen lottning har gjorts ännu.',
     unsolvable: 'Ingen giltig lottning kunde skapas med nuvarande villkor. Försök lätta på en familj eller lägg till fler deltagare.',

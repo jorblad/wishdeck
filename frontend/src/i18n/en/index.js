@@ -343,6 +343,8 @@ export default {
     runDraw: 'Run draw',
     drawConfirm: 'Run the draw? Each participant is assigned a recipient.',
     assignments: 'Assignments',
+    showAssignments: 'Members can see all assignments',
+    showAssignmentsHint: 'When off, members only see who they are giving to themselves.',
     givesTo: '{giver} gives to {receiver}',
     noAssignments: 'No draw has been run yet.',
     unsolvable: 'No valid draw could be created with the current constraints. Try relaxing a family or adding more participants.',

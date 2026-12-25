@@ -2,8 +2,9 @@
 
 Endpoints are gated behind the ``ENABLE_GIFT_EXCHANGE`` feature flag and require
 authentication. The organizer (group owner) manages groups, members and runs the
-draw; account-holding members (a person linked to the user) may only read their
-own assignment.
+draw; account-holding members (a person linked to the user) have read-only access
+to their own assignment, and to the full list of who gives to whom if the
+organizer has turned on ``show_assignments`` for the group.
 """
 from __future__ import annotations
 
@@ -193,7 +194,8 @@ async def get_group(
         out.members = [PersonOut.model_validate(p) for p in _member_persons(group)]
         return out
 
-    # Participant: only reveal their own assignment, never the member list.
+    # Participant: no member details (family, linked account). The pairings are
+    # served by the assignments endpoint.
     my = await _my_assignment(session, group, user)
     out = GiftGroupOut.model_validate(group)
     out.members = []
@@ -210,7 +212,10 @@ async def update_group(
 ) -> GiftGroup:
     group = await _load_group(session, group_id)
     await _require_owner(session, group, user)
-    group.name = payload.name
+    if payload.name is not None:
+        group.name = payload.name
+    if payload.show_assignments is not None:
+        group.show_assignments = payload.show_assignments
     await session.flush()
     await session.refresh(group, attribute_names=["memberships"])
     return group
@@ -385,8 +390,17 @@ async def get_assignments(
     session: AsyncSession = Depends(get_session),
     user: User = Depends(get_current_user),
 ) -> list[GiftAssignmentOut]:
+    """Who gives to whom. Readable by the organizer, and by linked members when the
+    group has ``show_assignments`` on."""
     group = await _load_group(session, group_id)
-    await _require_owner(session, group, user)
+    role = await _access_role(session, group, user)
+    if role is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Group not found")
+    if role != "owner" and not group.show_assignments:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="The organizer has not made the assignments visible to members",
+        )
     year = year or _current_year()
     rows = (
         await session.execute(
@@ -404,7 +418,11 @@ async def get_assignments(
             await session.execute(select(Person).where(Person.id.in_(ids)))
         ).scalars().all()
     }
-    slug_by_person = await _wishlist_slugs_by_person(session, ids)
+    # Knowing the slug is enough to open an unlisted wishlist, so members only get
+    # their own receiver's (via my_assignment), not everyone's.
+    slug_by_person = (
+        await _wishlist_slugs_by_person(session, ids) if role == "owner" else {}
+    )
     return [
         GiftAssignmentOut(
             giver_id=r.giver_id,

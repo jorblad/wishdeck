@@ -241,3 +241,76 @@ async def test_assignment_includes_receiver_wishlist_slug(client, monkeypatch):
     mine = (await client.get(f"/api/v1/gift-exchange/groups/{gid}/assignment/me")).json()
     assert mine["receiver_wishlist_slug"] == wl["slug"]
 
+
+
+async def test_members_see_full_assignment_list_when_enabled(client, monkeypatch):
+    _enable(monkeypatch)
+    await register_and_login(client)
+    gid = (
+        await client.post("/api/v1/gift-exchange/groups", json={"name": "Family"})
+    ).json()["id"]
+
+    ids = {}
+    for name in ("Alice", "Bob", "Carol"):
+        person = (await client.post("/api/v1/people", json={"name": name})).json()
+        ids[name] = person["id"]
+        await client.post(
+            f"/api/v1/gift-exchange/groups/{gid}/members", json={"person_id": person["id"]}
+        )
+    pairs = {"Alice": "Bob", "Bob": "Carol", "Carol": "Alice"}
+    wl = (await client.post("/api/v1/wishlists", json={"title": "Carol's list"})).json()
+    await client.put(f"/api/v1/wishlists/{wl['id']}", json={"person_id": ids["Carol"]})
+    r = await client.post(
+        f"/api/v1/gift-exchange/groups/{gid}/assignments",
+        json={
+            "year": datetime.now(timezone.utc).year,
+            "assignments": [
+                {"giver_id": ids[g], "receiver_id": ids[to]} for g, to in pairs.items()
+            ],
+        },
+    )
+    assert r.status_code == 201, r.text
+    url = f"/api/v1/gift-exchange/groups/{gid}"
+
+    # A signed-in user outside the group cannot see the list.
+    await client.post("/api/v1/auth/logout")
+    await register_and_login(client, email="alice@example.com")
+    alice = (await client.get("/api/v1/auth/me")).json()
+    assert (await client.get(f"{url}/assignments")).status_code == 404
+
+    # Linked to a person in the group they see only their own pairing by default.
+    await client.post("/api/v1/auth/logout")
+    await register_and_login(client)
+    link = await client.put(f"/api/v1/people/{ids['Alice']}", json={"user_id": alice["id"]})
+    assert link.status_code == 200, link.text
+    await client.post("/api/v1/auth/logout")
+    await register_and_login(client, email="alice@example.com")
+
+    assert (await client.get(f"{url}/assignments")).status_code == 403
+    detail = (await client.get(url)).json()
+    assert detail["show_assignments"] is False
+    assert detail["my_assignment"]["receiver_name"] == "Bob"
+    # Members cannot turn the setting on themselves.
+    assert (await client.put(url, json={"show_assignments": True})).status_code == 403
+
+    # The organizer turns it on without touching the name.
+    await client.post("/api/v1/auth/logout")
+    await register_and_login(client)
+    updated = await client.put(url, json={"show_assignments": True})
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["show_assignments"] is True
+    assert updated.json()["name"] == "Family"
+    await client.post("/api/v1/auth/logout")
+    await register_and_login(client, email="alice@example.com")
+
+    listed = await client.get(f"{url}/assignments")
+    assert listed.status_code == 200, listed.text
+    assert {a["giver_name"]: a["receiver_name"] for a in listed.json()} == pairs
+    # Other people's wishlist slugs are not exposed through the list.
+    assert all(a["receiver_wishlist_slug"] is None for a in listed.json())
+
+    # Still read-only.
+    assert (await client.post(f"{url}/draw")).status_code == 403
+    assert (
+        await client.post(f"{url}/assignments", json={"year": 2020, "assignments": []})
+    ).status_code == 403

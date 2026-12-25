@@ -73,4 +73,52 @@ test.describe('Gift exchange', () => {
      await page.goto('/');
      await expect(page.getByText('Family 2026')).toBeVisible();
    });
+
+  test('organizer chooses whether members see who gives to whom', async ({ page, browser }) => {
+    const stamp = Date.now();
+    const password = 'S3cret!!';
+    const login = async (p: typeof page, email: string) => {
+      await p.request.post('/api/v1/auth/register', { data: { email, password } });
+      const res = await p.request.post('/api/v1/auth/login', {
+        data: { username: email, password },
+      });
+      expect(res.ok()).toBeTruthy();
+    };
+
+    const memberContext = await browser.newContext();
+    const member = await memberContext.newPage();
+    await login(member, `ge_member_${stamp}@example.com`);
+    const memberUser = await (await member.request.get('/api/v1/auth/me')).json();
+
+    // The organizer sets up a group with three people and runs the draw.
+    await login(page, `ge_owner_${stamp}@example.com`);
+    const api = '/api/v1/gift-exchange/groups';
+    const group = await (
+      await page.request.post(api, { data: { name: `Members ${stamp}` } })
+    ).json();
+    for (const [name, user_id] of [['Alice', memberUser.id], ['Bob', null], ['Carol', null]]) {
+      const res = await page.request.post(`${api}/${group.id}/members`, {
+        data: { name, user_id },
+      });
+      expect(res.ok()).toBeTruthy();
+    }
+    expect((await page.request.post(`${api}/${group.id}/draw`)).ok()).toBeTruthy();
+
+    await member.goto(`/gift-exchange/${group.id}`);
+    await expect(member.getByText(/You are giving to/)).toBeVisible();
+    await expect(member.getByText(/gives to/)).toHaveCount(0);
+
+    // The organizer turns the setting on.
+    await page.goto(`/gift-exchange/${group.id}`);
+    const toggle = page.getByRole('switch', { name: 'Members can see all assignments' });
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+
+    await member.reload();
+    await expect(member.getByText(/You are giving to/)).toBeVisible();
+    await expect(member.getByText(/gives to/)).toHaveCount(3);
+    await expect(member.getByRole('button', { name: 'Run draw' })).toHaveCount(0);
+    await memberContext.close();
+  });
 });
