@@ -12,7 +12,7 @@ from datetime import date, datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
@@ -375,6 +375,7 @@ async def add_member(
 async def remove_member(
     group_id: str,
     person_id: str,
+    update_draw: bool = False,
     session: AsyncSession = Depends(get_session),
     user: User = Depends(get_current_user),
 ) -> Response:
@@ -392,7 +393,10 @@ async def remove_member(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Member not found"
         )
+    person = membership.person
     await session.delete(membership)
+    if update_draw:
+        await _take_out_of_draw(session, group, person)
     await session.flush()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -675,6 +679,43 @@ async def _historical_pairs(
         )
     ).all()
     return [(g, r) for g, r in rows]
+
+
+async def _take_out_of_draw(session: AsyncSession, group: GiftGroup, person: Person) -> None:
+    """Take a person out of this year's draw without redrawing for everybody else.
+
+    Whoever gave to them takes over their recipient, if the rules of the draw allow
+    it. Otherwise that giver is left without a recipient.
+    """
+    year = _current_year()
+    rows = (
+        await session.execute(
+            select(GiftDraw)
+            .where(
+                GiftDraw.group_id == group.id,
+                GiftDraw.year == year,
+                or_(GiftDraw.giver_id == person.id, GiftDraw.receiver_id == person.id),
+            )
+            .options(selectinload(GiftDraw.giver), selectinload(GiftDraw.receiver))
+        )
+    ).scalars().all()
+    own = next((r for r in rows if r.giver_id == person.id), None)
+    incoming = next((r for r in rows if r.receiver_id == person.id), None)
+    if own:
+        await session.delete(own)
+    if incoming is None:
+        return
+    giver, receiver = incoming.giver, own.receiver if own else None
+    allowed = (
+        receiver is not None
+        and receiver.id != giver.id
+        and not (giver.family and giver.family == receiver.family)
+        and (giver.id, receiver.id) not in await _historical_pairs(session, group.id, year)
+    )
+    if allowed:
+        incoming.receiver_id = receiver.id
+    else:
+        await session.delete(incoming)
 
 
 async def _my_assignment(
