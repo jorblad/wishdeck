@@ -351,3 +351,23 @@ async def test_viewing_a_list_keeps_archived_items(client):
             f"/api/v1/wishlists/{wl['id']}", params={"include_archived": True}
         )
         assert [i["id"] for i in kept.json()["items"]] == [item["id"]], url
+
+
+async def test_public_directory_never_shows_email(client):
+    await client.post(
+        "/api/v1/auth/register", json={"email": "noname@example.com", "password": "S3cret!!"}
+    )
+    await client.post(
+        "/api/v1/auth/login", json={"username": "noname@example.com", "password": "S3cret!!"}
+    )
+    await _make_wishlist(client, visibility="public")
+    r = await client.get("/api/v1/wishlists/public")
+    assert r.json()[0]["owner_name"] == "noname"
+    assert "@" not in r.text
+
+
+async def test_lists_include_creation_time_for_sorting(client):
+    await register_and_login(client)
+    created = await _make_wishlist(client)
+    listed = (await client.get("/api/v1/wishlists")).json()[0]
+    assert created["created_at"] and listed["created_at"]
