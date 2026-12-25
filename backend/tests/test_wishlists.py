@@ -39,61 +39,197 @@ async def test_public_view_requires_visibility(client):
     assert anon.status_code == 200
 
 
+async def _login(client, email):
+    """Switch the client to another (possibly new) user; None means signed out."""
+    await client.post("/api/v1/auth/logout")
+    if email:
+        await register_and_login(client, email=email)
+
+
+async def _add_item(client, wl, title="Gift"):
+    r = await client.post(f"/api/v1/wishlists/{wl['id']}/items", json={"title": title})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def _claim_url(item):
+    return f"/api/v1/wishlists/items/{item['id']}/claim"
+
+
 async def test_claim_respects_flag(client, monkeypatch):
     await register_and_login(client)
     wl = await _make_wishlist(client, visibility="public", allow_claims=True)
-    item = (await client.post(f"/api/v1/wishlists/{wl['id']}/items",
-                              json={"title": "Gift"})).json()
+    item = await _add_item(client, wl)
+    item2 = await _add_item(client, wl, "Gift2")
 
-    # Authenticated owner can claim.
-    claim = await client.post(f"/api/v1/wishlists/items/{item['id']}/claim")
+    # The list is for the owner, so they cannot claim from it.
+    assert (await client.post(_claim_url(item))).status_code == 403
+
+    await _login(client, "giver@example.com")
+    claim = await client.post(_claim_url(item))
     assert claim.status_code == 200
     assert claim.json()["status"] == "claimed"
 
     # When ALLOW_PUBLIC_CLAIMS is disabled, anonymous claiming is blocked.
     monkeypatch.setenv("ALLOW_PUBLIC_CLAIMS", "false")
-    item2 = (await client.post(f"/api/v1/wishlists/{wl['id']}/items",
-                               json={"title": "Gift2"})).json()
-    await client.post("/api/v1/auth/logout")
-    anon = await client.post(f"/api/v1/wishlists/items/{item2['id']}/claim")
-    assert anon.status_code == 403
+    await _login(client, None)
+    assert (await client.post(_claim_url(item2))).status_code == 403
 
     # An authenticated user may still claim.
-    await client.post("/api/v1/auth/login",
-                      json={"username": "owner@example.com", "password": "S3cret!!"})
-    authed = await client.post(f"/api/v1/wishlists/items/{item2['id']}/claim")
-    assert authed.status_code == 200
+    await _login(client, "giver@example.com")
+    assert (await client.post(_claim_url(item2))).status_code == 200
 
 
 async def test_global_claims_switch_blocks_everyone(client, monkeypatch):
     await register_and_login(client)
     wl = await _make_wishlist(client, visibility="public", allow_claims=True)
-    item = (await client.post(
-        f"/api/v1/wishlists/{wl['id']}/items", json={"title": "Gift"}
-    )).json()
-    claim_url = f"/api/v1/wishlists/items/{item['id']}/claim"
+    item = await _add_item(client, wl)
+    locked = await _make_wishlist(client, visibility="public", allow_claims=False)
+    locked_item = await _add_item(client, locked, "No claims")
 
     # The global switch overrides both the per-list flag and authentication.
     monkeypatch.setenv("ALLOW_CLAIMS", "false")
-    assert (await client.post(claim_url)).status_code == 403
-    await client.post("/api/v1/auth/logout")
-    assert (await client.post(claim_url)).status_code == 403
+    await _login(client, "giver@example.com")
+    assert (await client.post(_claim_url(item))).status_code == 403
+    await _login(client, None)
+    assert (await client.post(_claim_url(item))).status_code == 403
 
     monkeypatch.setenv("ALLOW_CLAIMS", "true")
     monkeypatch.setenv("ALLOW_PUBLIC_CLAIMS", "false")
-    assert (await client.post(claim_url)).status_code == 403  # anonymous, public claims off
-    await client.post("/api/v1/auth/login",
-                      json={"username": "owner@example.com", "password": "S3cret!!"})
-    assert (await client.post(claim_url)).status_code == 200
+    assert (await client.post(_claim_url(item))).status_code == 403  # anonymous
+    await _login(client, "giver@example.com")
+    assert (await client.post(_claim_url(item))).status_code == 200
 
     # With the global switch on, the per-list flag still wins.
-    locked = await _make_wishlist(client, visibility="public", allow_claims=False)
-    locked_item = (await client.post(
-        f"/api/v1/wishlists/{locked['id']}/items", json={"title": "No claims"}
+    assert (await client.post(_claim_url(locked_item))).status_code == 403
+
+
+async def test_claims_are_hidden_from_the_recipient(client):
+    await register_and_login(client)
+    wl = await _make_wishlist(client)
+    item = await _add_item(client, wl)
+    await _login(client, "giver@example.com")
+    assert (await client.post(_claim_url(item))).status_code == 200
+
+    # Other signed-in people see that it is taken, and by whom.
+    await _login(client, "other@example.com")
+    public_url = f"/api/v1/wishlists/public/{wl['slug']}"
+    seen = (await client.get(public_url)).json()
+    assert seen["is_recipient"] is False
+    assert seen["items"][0]["status"] == "claimed"
+    assert seen["items"][0]["claimed_by_name"] == "Owner"  # the helper's display name
+    assert seen["items"][0]["claimed_by_me"] is False
+
+    # Visitors without an account see that it is taken, but not by whom.
+    await _login(client, None)
+    seen = (await client.get(public_url)).json()["items"][0]
+    assert seen["status"] == "claimed" and seen["claimed_by_name"] is None
+
+    # No response to the owner may give the surprise away.
+    await _login(client, "owner@example.com")
+    bodies = [
+        (await client.get(public_url)).json(),
+        (await client.get(f"/api/v1/wishlists/{wl['id']}")).json(),
+        (await client.get("/api/v1/wishlists")).json()[0],
+        (await client.put(f"/api/v1/wishlists/{wl['id']}", json={"title": "New"})).json(),
+    ]
+    assert all(b["is_recipient"] for b in bodies)
+    updated = await client.put(
+        f"/api/v1/wishlists/items/{item['id']}", json={"title": "Renamed"}
+    )
+    for i in [b["items"][0] for b in bodies] + [updated.json()]:
+        assert i["status"] == "open"
+        assert i["claimed_by_name"] is None and i["claimed_by_me"] is False
+        assert "claimed_by" not in i
+
+    # Hiding the claim must not have removed it.
+    await _login(client, "giver@example.com")
+    mine = (await client.get(public_url)).json()["items"][0]
+    assert mine["title"] == "Renamed"
+    assert mine["status"] == "claimed" and mine["claimed_by_me"] is True
+
+
+async def test_claim_can_be_released_and_marked_bought_only_by_claimer(client):
+    await register_and_login(client)
+    wl = await _make_wishlist(client)
+    item = await _add_item(client, wl)
+    purchase_url = f"/api/v1/wishlists/items/{item['id']}/purchase"
+    await _login(client, "giver@example.com")
+    await client.post(_claim_url(item))
+
+    for email in ("other@example.com", "owner@example.com", None):
+        await _login(client, email)
+        assert (await client.delete(_claim_url(item))).status_code == 403
+        assert (await client.post(purchase_url)).status_code == 403
+    await _login(client, "other@example.com")
+    assert (await client.post(_claim_url(item))).status_code == 409
+
+    await _login(client, "giver@example.com")
+    bought = await client.post(purchase_url)
+    assert bought.status_code == 200 and bought.json()["status"] == "purchased"
+    # Claiming again neither fails nor resets it.
+    assert (await client.post(_claim_url(item))).json()["status"] == "purchased"
+    assert (await client.delete(_claim_url(item))).status_code == 204
+
+    await _login(client, "other@example.com")
+    assert (await client.post(_claim_url(item))).status_code == 200
+
+
+async def test_anonymous_claim_is_released_with_its_token(client):
+    await register_and_login(client)
+    wl = await _make_wishlist(client, visibility="unlisted")
+    item = await _add_item(client, wl)
+    await _login(client, None)
+    claim = await client.post(_claim_url(item), params={"claimer_name": "Mormor"})
+    assert claim.status_code == 200
+    token = claim.json()["claim_token"]
+
+    assert (await client.delete(_claim_url(item))).status_code == 403
+    wrong = {"X-Claim-Token": "wrong"}
+    assert (await client.delete(_claim_url(item), headers=wrong)).status_code == 403
+    right = {"X-Claim-Token": token}
+    assert (await client.delete(_claim_url(item), headers=right)).status_code == 204
+
+
+async def test_private_list_items_can_only_be_claimed_by_collaborators(client):
+    await register_and_login(client, email="giver@example.com")
+    giver_id = (await client.get("/api/v1/auth/me")).json()["id"]
+    await _login(client, "owner@example.com")
+    wl = await _make_wishlist(client, visibility="private")
+    item = await _add_item(client, wl)
+
+    for email in ("giver@example.com", None):
+        await _login(client, email)
+        assert (await client.post(_claim_url(item))).status_code == 404
+
+    await _login(client, "owner@example.com")
+    await client.post(
+        f"/api/v1/wishlists/{wl['id']}/shares", json={"user_id": giver_id, "can_edit": True}
+    )
+    await _login(client, "giver@example.com")
+    assert (await client.post(_claim_url(item))).status_code == 200
+
+
+async def test_list_kept_for_someone_else_shows_claims_to_its_owner(client, monkeypatch):
+    monkeypatch.setenv("ENABLE_GIFT_EXCHANGE", "true")
+    await register_and_login(client, email="child@example.com")
+    child_id = (await client.get("/api/v1/auth/me")).json()["id"]
+    await _login(client, "parent@example.com")
+    wl = await _make_wishlist(client)
+    person = (await client.post(
+        "/api/v1/people", json={"name": "Child", "user_id": child_id}
     )).json()
-    assert (await client.post(
-        f"/api/v1/wishlists/items/{locked_item['id']}/claim"
-    )).status_code == 403
+    await client.put(f"/api/v1/wishlists/{wl['id']}", json={"person_id": person["id"]})
+    item = await _add_item(client, wl)
+
+    # The parent can claim and see it; the child cannot.
+    assert (await client.post(_claim_url(item))).status_code == 200
+    mine = (await client.get(f"/api/v1/wishlists/{wl['id']}")).json()
+    assert mine["is_recipient"] is False and mine["items"][0]["status"] == "claimed"
+    await _login(client, "child@example.com")
+    theirs = (await client.get(f"/api/v1/wishlists/public/{wl['slug']}")).json()
+    assert theirs["is_recipient"] is True and theirs["items"][0]["status"] == "open"
+    assert (await client.post(_claim_url(item))).status_code == 403
 
 
 def test_parse_bulk_items_extracts_titles_and_urls():

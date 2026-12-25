@@ -119,7 +119,7 @@
       <div class="text-caption q-mb-md">{{ wishlist.description }}</div>
 
       <div class="row q-col-gutter-sm q-mb-md">
-        <div class="col-12" :class="claimsEnabled ? 'col-sm-4' : 'col-sm-6'">
+        <div class="col-12" :class="showClaims ? 'col-sm-4' : 'col-sm-6'">
           <q-select
             v-model="itemSortBy"
             :options="itemSortOptions"
@@ -130,7 +130,7 @@
             map-options
           />
         </div>
-        <div class="col-12" :class="claimsEnabled ? 'col-sm-4' : 'col-sm-6'">
+        <div class="col-12" :class="showClaims ? 'col-sm-4' : 'col-sm-6'">
           <q-select
             v-model="itemFilterCategory"
             :options="categoryFilterOptions"
@@ -142,7 +142,7 @@
             clearable
           />
         </div>
-        <div v-if="claimsEnabled" class="col-12 col-sm-4">
+        <div v-if="showClaims" class="col-12 col-sm-4">
           <q-select
             v-model="itemFilterStatus"
             :options="statusFilterOptions"
@@ -178,6 +178,9 @@
               <q-item-label v-if="item.price != null || item.quantity != null" caption>
                 {{ item.price != null ? item.price + ' ' + (item.currency || '') : '' }}
                 <span v-if="item.quantity != null" class="q-ml-xs">×{{ item.quantity }}</span>
+              </q-item-label>
+              <q-item-label v-if="showClaims && item.claimed_by_name && !item.claimed_by_me" caption>
+                {{ t('wishlist.claimedBy', { name: item.claimed_by_name }) }}
               </q-item-label>
             </q-item-section>
             <q-item-section side>
@@ -215,7 +218,34 @@
                 </q-btn>
               </template>
               <q-btn
-                v-else-if="claimsEnabled"
+                v-if="showClaims && item.claimed_by_me"
+                size="sm"
+                color="teal"
+                icon-right="arrow_drop_down"
+                data-testid="my-claim"
+                :label="t(item.status === 'purchased' ? 'wishlist.boughtByMe' : 'wishlist.claimedByMe')"
+                @click.stop
+              >
+                <q-menu>
+                  <q-list style="min-width: 200px">
+                    <q-item
+                      v-if="item.status !== 'purchased'"
+                      v-close-popup
+                      clickable
+                      @click="markPurchased(item)"
+                    >
+                      <q-item-section avatar><q-icon name="shopping_bag" /></q-item-section>
+                      <q-item-section>{{ t('wishlist.markPurchased') }}</q-item-section>
+                    </q-item>
+                    <q-item v-close-popup clickable @click="releaseClaim(item)">
+                      <q-item-section avatar><q-icon name="undo" /></q-item-section>
+                      <q-item-section>{{ t('wishlist.releaseClaim') }}</q-item-section>
+                    </q-item>
+                  </q-list>
+                </q-menu>
+              </q-btn>
+              <q-btn
+                v-else-if="showClaims"
                 size="sm"
                 :color="item.status === 'open' ? 'primary' : 'grey'"
                 :label="item.status === 'open' ? t('wishlist.claim') : t('wishlist.status.' + item.status)"
@@ -254,7 +284,7 @@
       v-model="itemDialog.open"
       :item="itemDialog.item"
       :is-owner="canEdit"
-      :allow-claims="wishlist ? claimsEnabled : true"
+      :allow-claims="showClaims"
       :categories="wishlist ? wishlist.categories : []"
       :wishlist-slug="wishlist ? wishlist.slug : ''"
       @saved="onItemSaved"
@@ -312,6 +342,7 @@ import { copyToClipboard } from 'quasar';
 import { api } from 'boot/axios';
 import { useAuthStore } from 'stores/auth';
 import { usePublicSettingsStore } from 'stores/publicSettings';
+import { getClaimToken, removeClaimToken, saveClaimToken } from 'src/utils/claimTokens';
 import WishlistEditDialog from 'components/WishlistEditDialog.vue';
 import QuickAddDialog from 'components/QuickAddDialog.vue';
 import BulkImportDialog from 'components/BulkImportDialog.vue';
@@ -337,8 +368,12 @@ const itemSortBy = ref('priority');
 const itemFilterCategory = ref(null);
 const itemFilterStatus = ref(null);
 
-const claimsEnabled = computed(
-  () => !!wishlist.value?.allow_claims && publicSettings.featureClaims
+// The person the list is for must not see what is reserved.
+const showClaims = computed(
+  () =>
+    !!wishlist.value?.allow_claims &&
+    publicSettings.featureClaims &&
+    !wishlist.value.is_recipient
 );
 
 // Short labels on desktop/laptop widths; phones and tablets keep icon-only
@@ -348,7 +383,7 @@ function actionLabel(key) {
   return showButtonLabels.value ? t(`wishlist.actions.${key}`) : undefined;
 }
 
-watch(claimsEnabled, (enabled) => {
+watch(showClaims, (enabled) => {
   if (!enabled) itemFilterStatus.value = null;
 });
 
@@ -479,7 +514,7 @@ const grouped = computed(() => {
   let items = (wishlist.value.items || []).filter((item) => {
     if (item.archived && !showArchived.value) return false;
     if (itemFilterCategory.value && item.category_id !== itemFilterCategory.value) return false;
-    if (claimsEnabled.value && itemFilterStatus.value && item.status !== itemFilterStatus.value) return false;
+    if (showClaims.value && itemFilterStatus.value && item.status !== itemFilterStatus.value) return false;
     return true;
   });
   items = [...items].sort((a, b) => {
@@ -504,9 +539,53 @@ const grouped = computed(() => {
   return Object.values(map);
 });
 
-async function claim(item) {
-  await api.post(`/wishlists/items/${item.id}/claim`);
+function claim(item) {
+  if (auth.isAuthenticated) {
+    submitClaim(item);
+    return;
+  }
+  // Visitors without an account can tell the others who they are.
+  $q.dialog({
+    title: t('wishlist.claimAs'),
+    message: t('wishlist.claimAsHint'),
+    prompt: { model: '', type: 'text', label: t('wishlist.claimerName'), maxlength: 255 },
+    cancel: true,
+  }).onOk((name) => submitClaim(item, name));
+}
+async function submitClaim(item, claimerName) {
+  await runClaimAction(async () => {
+    const { data } = await api.post(`/wishlists/items/${item.id}/claim`, null, {
+      params: claimerName ? { claimer_name: claimerName } : {},
+    });
+    if (data.claim_token) saveClaimToken(item.id, data.claim_token);
+  });
+}
+async function releaseClaim(item) {
+  await runClaimAction(async () => {
+    await api.delete(`/wishlists/items/${item.id}/claim`, { headers: claimHeaders(item.id) });
+    removeClaimToken(item.id);
+  });
+}
+async function markPurchased(item) {
+  await runClaimAction(() =>
+    api.post(`/wishlists/items/${item.id}/purchase`, null, { headers: claimHeaders(item.id) })
+  );
+}
+async function runClaimAction(action) {
+  try {
+    await action();
+  } catch (e) {
+    $q.notify({
+      type: 'negative',
+      message: e?.response?.status === 409 ? t('wishlist.alreadyClaimed') : t('wishlist.claimFailed'),
+    });
+  }
+  // Also after a failure: somebody else may have changed the item.
   await load();
+}
+function claimHeaders(itemId) {
+  const token = getClaimToken(itemId);
+  return token ? { 'X-Claim-Token': token } : {};
 }
 async function deleteItem(item) {
   $q.dialog({
@@ -558,6 +637,12 @@ async function load(attempt = 1) {
       route.name === 'owner-wishlist'
         ? (await api.get(`/wishlists/${route.params.id}`, { params })).data
         : (await api.get(`/wishlists/public/${route.params.slug}`, { params })).data;
+    // The server cannot recognise a visitor without an account; their token can.
+    for (const item of data.items) {
+      if (!data.is_recipient && item.status !== 'open' && getClaimToken(item.id)) {
+        item.claimed_by_me = true;
+      }
+    }
     wishlist.value = data;
   } catch (e) {
     console.error('Wishlist load failed:', e);

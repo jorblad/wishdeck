@@ -144,9 +144,17 @@ class WishItemOut(WishItemBase):
 
     id: str
     wishlist_id: str
+    # Always "open" for the person the list is for, so gifts stay a surprise.
     status: str
-    claimed_by: Optional[str] = None
+    # Only filled in for signed-in viewers, never for the recipient.
     claimed_by_name: Optional[str] = None
+    claimed_by_me: bool = False
+
+
+class ClaimOut(WishItemOut):
+    # Returned once, to a visitor without an account. It is the only way for
+    # them to release the item or mark it as bought later.
+    claim_token: Optional[str] = None
 
 
 class BulkItemImportRequest(BaseModel):
@@ -194,6 +202,8 @@ class WishlistOut(WishlistBase):
     shared_with_me: bool = False
     can_edit: bool = False
     can_manage: bool = False
+    # The viewer is the one who gets the gifts: claims are hidden from them.
+    is_recipient: bool = False
     collaborator_count: int = 0
 
 
@@ -266,6 +276,7 @@ __all__ = [
     "WishItemBase",
     "WishItemCreate",
     "WishItemOut",
+    "ClaimOut",
     "BulkItemImportRequest",
     "BulkItemImportResponse",
     "WishlistBase",

@@ -1,11 +1,12 @@
 """Wishlist CRUD + public/unlisted sharing + item claim/reserve controls."""
 from __future__ import annotations
 
+import secrets
 import uuid
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from sqlalchemy import func, or_, select
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import set_committed_value
@@ -22,6 +23,7 @@ from app.core.config import effective_value
 from app.models.core import _uuid
 from app.db.session import get_session
 from app.models.core import User
+from app.models.gift_exchange import Person
 from app.models.wishlist import (
     Category,
     ClaimStatus,
@@ -35,6 +37,7 @@ from app.schemas import (
     BulkItemImportResponse,
     CategoryBase,
     CategoryOut,
+    ClaimOut,
     WishItemCreate,
     WishItemOut,
     WishlistBase,
@@ -73,6 +76,7 @@ async def list_my_wishlists(
     )).scalars().all()
     for wl in rows:
         _apply_share_flags(wl, user)
+        await _apply_claim_visibility(session, wl, wl.items, user)
         if not include_archived_items:
             _exclude_archived_items(wl)
     return rows
@@ -96,6 +100,7 @@ async def create_wishlist(
     await session.flush()
     await session.refresh(wl, attribute_names=["categories", "items", "shares"])
     _apply_share_flags(wl, user)
+    await _apply_claim_visibility(session, wl, wl.items, user)
     return wl
 
 
@@ -151,6 +156,7 @@ async def get_wishlist(
     await assert_read(session, wl, user)
     await session.refresh(wl, attribute_names=["categories", "items", "shares"])
     _apply_share_flags(wl, user)
+    await _apply_claim_visibility(session, wl, wl.items, user)
     if not include_archived:
         _exclude_archived_items(wl)
     return wl
@@ -184,6 +190,7 @@ async def update_wishlist(
     await session.flush()
     await session.refresh(wl, attribute_names=["categories", "items", "shares"])
     _apply_share_flags(wl, user)
+    await _apply_claim_visibility(session, wl, wl.items, user)
     return wl
 
 
@@ -307,6 +314,8 @@ async def update_item(
     for k, v in payload.model_dump(exclude_unset=True).items():
         setattr(item, k, v)
     await session.flush()
+    wl = await get_wishlist_or_404(session, item.wishlist_id)
+    await _apply_claim_visibility(session, wl, [item], user)
     return item
 
 
@@ -322,34 +331,156 @@ async def delete_item(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/items/{item_id}/claim", response_model=WishItemOut)
-async def claim_item(
-    item_id: str,
-    claimer_name: Optional[str] = Query(None),
-    session: AsyncSession = Depends(get_session),
-    user: Optional[User] = Depends(get_optional_user),
+async def _get_claimable_item(
+    session: AsyncSession, item_id: str, user: Optional[User]
 ) -> WishItem:
-    """Reserve/claim an item on a public or unlisted list (if permitted)."""
+    """Load an item the caller may reserve, or raise."""
     item = (await session.execute(
         select(WishItem).where(WishItem.id == item_id)
     )).scalar_one_or_none()
     if not item:
         raise HTTPException(status_code=404, detail="Not found")
-    wl = (await session.execute(
-        select(Wishlist).where(Wishlist.id == item.wishlist_id)
-    )).scalar_one_or_none()
+    wl = await get_wishlist_or_404(session, item.wishlist_id)
+
+    # A private list must look the same as a missing one to everybody else.
+    can_see = wl.visibility != Visibility.PRIVATE or (
+        user is not None
+        and (wl.owner_id == user.id or any(s.user_id == user.id for s in wl.shares))
+    )
+    if not can_see or wl.archived or item.archived:
+        raise HTTPException(status_code=404, detail="Not found")
 
     allow_claims = await effective_value("ALLOW_CLAIMS", session)
     public_claims = await effective_value("ALLOW_PUBLIC_CLAIMS", session)
     if not (allow_claims and wl.allow_claims and (user is not None or public_claims)):
         raise HTTPException(status_code=403, detail="Claiming not allowed")
-
-    item.status = ClaimStatus.CLAIMED
-    item.claimed_by = user.id if user else None
-    item.claimed_by_name = user.full_name if user else (claimer_name or "Anonymous")
-    item.claimed_at = _utcnow()
-    await session.flush()
+    if await _is_recipient(session, wl, user):
+        raise HTTPException(status_code=403, detail="You cannot claim items on your own list")
     return item
+
+
+async def _get_own_claim(
+    session: AsyncSession, item_id: str, user: Optional[User], claim_token: Optional[str]
+) -> WishItem:
+    """Load an item that the caller has claimed, or raise."""
+    item = (await session.execute(
+        select(WishItem).where(WishItem.id == item_id)
+    )).scalar_one_or_none()
+    if not item:
+        raise HTTPException(status_code=404, detail="Not found")
+    mine = item.claimed_by is not None and item.claimed_by in (
+        user.id if user else None,
+        _anonymous_claimer(claim_token) if claim_token else None,
+    )
+    if item.status == ClaimStatus.OPEN or not mine:
+        raise HTTPException(status_code=403, detail="Not your claim")
+    return item
+
+
+def _anonymous_claimer(token: str) -> str:
+    return f"anon:{token}"
+
+
+@router.post("/items/{item_id}/claim", response_model=ClaimOut)
+async def claim_item(
+    item_id: str,
+    claimer_name: Optional[str] = Query(None, max_length=255),
+    session: AsyncSession = Depends(get_session),
+    user: Optional[User] = Depends(get_optional_user),
+) -> WishItem:
+    """Reserve an item on a list the caller can see (if permitted)."""
+    item = await _get_claimable_item(session, item_id, user)
+    if user is not None and item.status != ClaimStatus.OPEN and item.claimed_by == user.id:
+        item.claimed_by_me = True
+        return item
+
+    token = None if user else secrets.token_urlsafe(24)
+    if user:
+        name = user.full_name or user.username
+    else:
+        name = (claimer_name or "").strip() or None
+    # Conditional update, so that two people claiming at once cannot both succeed.
+    result = await session.execute(
+        update(WishItem)
+        .where(WishItem.id == item.id, WishItem.status == ClaimStatus.OPEN)
+        .values(
+            status=ClaimStatus.CLAIMED,
+            claimed_by=user.id if user else _anonymous_claimer(token),
+            claimed_by_name=name,
+            claimed_at=_utcnow(),
+        )
+        .execution_options(synchronize_session=False)
+    )
+    if result.rowcount == 0:
+        raise HTTPException(status_code=409, detail="Already claimed")
+    await session.refresh(item)
+    item.claimed_by_me = True
+    item.claim_token = token
+    return item
+
+
+@router.delete("/items/{item_id}/claim", status_code=status.HTTP_204_NO_CONTENT)
+async def release_claim(
+    item_id: str,
+    x_claim_token: Optional[str] = Header(None),
+    session: AsyncSession = Depends(get_session),
+    user: Optional[User] = Depends(get_optional_user),
+) -> Response:
+    """Give up one's own claim, so somebody else can take the item."""
+    item = await _get_own_claim(session, item_id, user, x_claim_token)
+    item.status = ClaimStatus.OPEN
+    item.claimed_by = item.claimed_by_name = item.claimed_at = None
+    await session.flush()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/items/{item_id}/purchase", response_model=WishItemOut)
+async def mark_purchased(
+    item_id: str,
+    x_claim_token: Optional[str] = Header(None),
+    session: AsyncSession = Depends(get_session),
+    user: Optional[User] = Depends(get_optional_user),
+) -> WishItem:
+    """Mark one's own claimed item as bought."""
+    item = await _get_own_claim(session, item_id, user, x_claim_token)
+    item.status = ClaimStatus.PURCHASED
+    await session.flush()
+    item.claimed_by_me = True
+    return item
+
+
+async def _is_recipient(session: AsyncSession, wl: Wishlist, user: Optional[User]) -> bool:
+    """Whether ``user`` is the one who gets the gifts on this list.
+
+    That is the owner, unless the list is linked to a person with an account of
+    their own (e.g. a parent keeping a list for a child who can log in).
+    """
+    if user is None:
+        return False
+    recipient_id = None
+    if wl.person_id:
+        recipient_id = (await session.execute(
+            select(Person.user_id).where(Person.id == wl.person_id)
+        )).scalar_one_or_none()
+    return (recipient_id or wl.owner_id) == user.id
+
+
+async def _apply_claim_visibility(
+    session: AsyncSession, wl: Wishlist, items: list[WishItem], user: Optional[User]
+) -> None:
+    """Hide claims from the recipient, and claimer names from anonymous visitors.
+
+    ``set_committed_value`` keeps these changes out of the database.
+    """
+    wl.is_recipient = await _is_recipient(session, wl, user)
+    for item in items:
+        item.claimed_by_me = (
+            not wl.is_recipient and user is not None and item.claimed_by == user.id
+        )
+        if wl.is_recipient:
+            set_committed_value(item, "status", ClaimStatus.OPEN)
+        if wl.is_recipient or user is None:
+            set_committed_value(item, "claimed_by_name", None)
 
 
 async def _get_item_for_owner(session: AsyncSession, item_id: str, user: User) -> WishItem:
@@ -387,6 +518,7 @@ async def public_wishlist(
         raise HTTPException(status_code=404, detail="Not found")
     if wl.visibility.value == Visibility.PRIVATE.value:
         raise HTTPException(status_code=403, detail="Private list")
+    await _apply_claim_visibility(session, wl, wl.items, user)
     if not include_archived:
         _exclude_archived_items(wl)
     # A signed-in owner/collaborator opening the shared link should get the same
