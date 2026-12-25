@@ -139,7 +139,8 @@ async def list_public_wishlists(
             description=wl.description,
             cover_image=wl.cover_image,
             visibility=wl.visibility.value,
-            owner_name=(wl.owner.full_name or wl.owner.email) if wl.owner else None,
+            # Never the email: this directory is open to visitors without an account.
+            owner_name=(wl.owner.full_name or wl.owner.username) if wl.owner else None,
             item_count=count or 0,
         )
         for wl, count in rows
