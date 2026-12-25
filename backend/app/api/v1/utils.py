@@ -8,15 +8,19 @@ because the libraries are currently synchronous.
 """
 from __future__ import annotations
 
+import asyncio
+import ipaddress
 import json
 import logging
 import re
+import socket
 from urllib.parse import urljoin, urlparse
 
 import httpx2
 from bs4 import BeautifulSoup
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from app.api.deps import get_current_user
 from app.core.config import effective_value
 from app.db.session import get_session
 from app.schemas import ExtractedLink, ScrapeLinkResponse
@@ -24,7 +28,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger("wishdeck.utils")
 
-router = APIRouter(prefix="/utils", tags=["utils"])
+router = APIRouter(
+    prefix="/utils", tags=["utils"], dependencies=[Depends(get_current_user)]
+)
 
 _TIMEOUT = 10.0
 
@@ -92,6 +98,24 @@ class ScrapeFetchError(Exception):
         super().__init__(message)
         self.status_code = status_code
 
+
+async def _refuse_internal_hosts(request: httpx2.Request) -> None:
+    """Request hook: only fetch public addresses, also after a redirect.
+
+    Without this, a pasted link could read services on the server's own network.
+    """
+    host = request.url.host
+    try:
+        infos = await asyncio.get_running_loop().getaddrinfo(
+            host, request.url.port or 443, type=socket.SOCK_STREAM
+        )
+    except (OSError, UnicodeError):
+        return  # Unknown host: the request itself fails with a clear error.
+    for *_, address in infos:
+        ip = ipaddress.ip_address(address[0].split("%")[0])
+        if not ip.is_global or ip.is_multicast:
+            raise ScrapeFetchError("The link does not point to a public website")
+
 # Map common currency symbols / prefixes to ISO-4217 codes.
 _CURRENCY_SYMBOLS = {
     "$": "USD", "US$": "USD", "C$": "CAD", "A$": "AUD", "S$": "SGD",
@@ -140,6 +164,9 @@ def _normalise_number(raw: str) -> float | None:
             s = s.replace(".", "").replace(",", ".")
         else:
             s = s.replace(",", "")
+    elif re.fullmatch(r"[1-9][0-9]{0,2}([.,])[0-9]{3}(\1[0-9]{3})*", s):
+        # "1.299" and "1,299": groups of three digits are thousands, not decimals.
+        s = re.sub(r"[.,]", "", s)
     elif "," in s:
         s = s.replace(",", ".")
     try:
@@ -323,7 +350,10 @@ async def _fetch_html(url: str) -> tuple[str, str]:
 
     for ua in _BROWSER_UAS:
         async with httpx2.AsyncClient(
-            follow_redirects=True, timeout=_TIMEOUT, headers=_browser_headers(ua)
+            follow_redirects=True,
+            timeout=_TIMEOUT,
+            headers=_browser_headers(ua),
+            event_hooks={"request": [_refuse_internal_hosts]},
         ) as client:
             try:
                 resp = await client.get(url)
