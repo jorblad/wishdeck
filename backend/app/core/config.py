@@ -63,6 +63,7 @@ class Settings(BaseSettings):
 
     # --- Local auth ------------------------------------------------------
     ENABLE_REGISTRATION: bool = True
+    REGISTRATION_NOTIFY_URL: Optional[str] = None  # ntfy topic, e.g. https://ntfy.sh/my-secret-topic
 
     # --- OIDC / SAML (mixed-mode) ---------------------------------------
     OIDC_ENABLED: bool = False
@@ -120,6 +121,8 @@ SETTING_DEFINITIONS: list[dict[str, Any]] = [
     # Auth
     {"key": "ENABLE_REGISTRATION", "type": "bool", "group": "auth", "public": False,
      "label": "Allow local registration", "help": "Permit self-service account creation."},
+    {"key": "REGISTRATION_NOTIFY_URL", "type": "str", "group": "auth", "public": False,
+     "label": "Push address for new accounts", "help": "ntfy topic that gets a message with the person's name when someone creates an account, e.g. https://ntfy.sh/a-long-secret-name. Leave empty to turn off."},
     {"key": "OIDC_ENABLED", "type": "bool", "group": "auth", "public": False,
      "label": "Enable OIDC", "help": "Show SSO buttons on the login page."},
     {"key": "OIDC_ISSUER_URL", "type": "str", "group": "auth", "public": False,

@@ -3,7 +3,7 @@ from __future__ import annotations
 import enum
 import uuid
 
-from sqlalchemy import Boolean, Enum, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Enum, ForeignKey, String, Text, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -38,6 +38,10 @@ class User(Base, TimestampMixin):
     )
     oidc_subject: Mapped[str | None] = mapped_column(String(255), index=True)
     avatar_url: Mapped[str | None] = mapped_column(String(512))
+    # Signed up on their own, and no admin has seen it on the Users page yet.
+    is_new: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
 
     wishlists: Mapped[list["Wishlist"]] = relationship(
         back_populates="owner", cascade="all, delete-orphan"

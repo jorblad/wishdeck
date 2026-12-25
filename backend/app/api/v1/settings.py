@@ -59,6 +59,6 @@ async def update_ui_settings(
     return SettingsResponse(settings=updated)
 
 
-_SENSITIVE = {"OIDC_CLIENT_SECRET", "SECRET_KEY"}
+_SENSITIVE = {"OIDC_CLIENT_SECRET", "REGISTRATION_NOTIFY_URL", "SECRET_KEY"}
 
 __all__ = ["router", "NON_EDITABLE_KEYS"]

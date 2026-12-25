@@ -80,6 +80,19 @@ class UserOut(BaseModel):
     avatar_url: Optional[str] = None
 
 
+class AdminUserOut(UserOut):
+    # Signed up on their own, and no admin has seen it yet.
+    is_new: bool = False
+
+
+class NewUsersOut(BaseModel):
+    count: int
+
+
+class NewUsersSeenRequest(BaseModel):
+    user_ids: list[str]
+
+
 class CreateUserRequest(BaseModel):
     email: str
     username: Optional[str] = None
@@ -285,6 +298,9 @@ __all__ = [
     "RegisterRequest",
     "ChangePasswordRequest",
     "UserOut",
+    "AdminUserOut",
+    "NewUsersOut",
+    "NewUsersSeenRequest",
     "OIDCLoginRequest",
     "CategoryBase",
     "CategoryOut",
