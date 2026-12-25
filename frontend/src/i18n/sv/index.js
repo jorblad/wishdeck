@@ -288,6 +288,7 @@ export default {
     saved: 'Användare sparad',
     deleted: 'Användare borttagen',
     confirmDelete: 'Ta bort denna användare',
+    deleteConsequences: 'Personens önskelistor raderas också. Du tar över de presentutbyten som personen ordnar.',
   },
   settings: {
     title: 'Inställningar',
