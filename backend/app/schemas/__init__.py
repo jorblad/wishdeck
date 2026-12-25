@@ -155,6 +155,9 @@ class WishItemOut(WishItemBase):
     # Only filled in for signed-in viewers, never for the recipient.
     claimed_by_name: Optional[str] = None
     claimed_by_me: bool = False
+    # Claimed without an account, or by an account that is gone. Any signed-in
+    # viewer but the recipient may release it, because maybe nobody else can.
+    claim_abandoned: bool = False
 
 
 class ClaimOut(WishItemOut):
