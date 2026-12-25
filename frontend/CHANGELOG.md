@@ -1,5 +1,42 @@
 # Changelog
 
+## [1.8.0](https://github.com/jorblad/wishdeck/compare/v1.7.0...v1.8.0) (2026-12-25)
+
+
+### ✨ Features
+
+* email admins, reset passwords by email and send browser notifications ([#236](https://github.com/jorblad/wishdeck/issues/236)) ([0692f7c](https://github.com/jorblad/wishdeck/commit/0692f7c91239b7b7e892b9cd96a91457fe6973ef))
+* **gift-exchange:** let organizers choose if members see all assignments ([#216](https://github.com/jorblad/wishdeck/issues/216)) ([bd2c4d9](https://github.com/jorblad/wishdeck/commit/bd2c4d90cc01ec92ef7ff155d8bdad97833f4d8e))
+* **users:** tell the admin when someone registers ([#234](https://github.com/jorblad/wishdeck/issues/234)) ([d92815c](https://github.com/jorblad/wishdeck/commit/d92815c6defb0f3681bb3b9e2befe386b641f9b5))
+
+
+### 🐛 Bug Fixes
+
+* **auth:** keep active logins alive and send people to the login page ([#226](https://github.com/jorblad/wishdeck/issues/226)) ([e51a3bc](https://github.com/jorblad/wishdeck/commit/e51a3bc28e2d5d30d7087db743e8e6732e7f9c01))
+* **auth:** pause logins after repeated wrong passwords ([#223](https://github.com/jorblad/wishdeck/issues/223)) ([8035743](https://github.com/jorblad/wishdeck/commit/8035743de53020987ac875997884b52266aff0f4))
+* **auth:** save a new account before the push message is sent ([#235](https://github.com/jorblad/wishdeck/issues/235)) ([8c9c68a](https://github.com/jorblad/wishdeck/commit/8c9c68a4a430b03d1e5b36370f118287ce1449ec))
+* **auth:** show sign-in errors and let users change their password ([#219](https://github.com/jorblad/wishdeck/issues/219)) ([477c856](https://github.com/jorblad/wishdeck/commit/477c8568d3ac5e889d5cea45cb81f24fe043021a))
+* **deps:** update dependency vue to v3.5.48 ([#206](https://github.com/jorblad/wishdeck/issues/206)) ([d2cbea9](https://github.com/jorblad/wishdeck/commit/d2cbea96460363898da5f2361c36e85518475a03))
+* **deps:** update dependency vue-i18n to v11.5.3 ([#210](https://github.com/jorblad/wishdeck/issues/210)) ([bf2802c](https://github.com/jorblad/wishdeck/commit/bf2802c959416856e7bc557cd860cf8780e563e9))
+* **deps:** update dependency vue-i18n to v11.6.0 ([#214](https://github.com/jorblad/wishdeck/issues/214)) ([1797c76](https://github.com/jorblad/wishdeck/commit/1797c76c88347efd92e4dd50eea415f04652d57e))
+* **deps:** update dependency vue-router to v5.7.6 ([#208](https://github.com/jorblad/wishdeck/issues/208)) ([572dbd4](https://github.com/jorblad/wishdeck/commit/572dbd4c1b40baa01cbb694d6da3d9fe153fd0a8))
+* **deps:** update dependency vue-router to v5.7.7 ([#215](https://github.com/jorblad/wishdeck/issues/215)) ([94e0518](https://github.com/jorblad/wishdeck/commit/94e051801d2eb53ab7945f0881d583bd755b9872))
+* **deps:** update frontend dependencies ([#204](https://github.com/jorblad/wishdeck/issues/204)) ([8be4466](https://github.com/jorblad/wishdeck/commit/8be446607962495b3654bd203c72ef8a9af37c18))
+* **deps:** update frontend dependencies ([#211](https://github.com/jorblad/wishdeck/issues/211)) ([d5d73fc](https://github.com/jorblad/wishdeck/commit/d5d73fc026c4b2de821064008aa07ad0ced4a834))
+* **gift-exchange:** keep existing draws secret after an upgrade ([#233](https://github.com/jorblad/wishdeck/issues/233)) ([d4585fe](https://github.com/jorblad/wishdeck/commit/d4585feac9785324b7db594d5fd69b4e8bcf9fb2))
+* **gift-exchange:** keep the draw right when members change ([#227](https://github.com/jorblad/wishdeck/issues/227)) ([0851604](https://github.com/jorblad/wishdeck/commit/085160481efc6e4d375e6f9e87ba936d42c7293c))
+* **gift-exchange:** keep the draw visible after New Year and warn before redrawing ([#222](https://github.com/jorblad/wishdeck/issues/222)) ([c58d2c5](https://github.com/jorblad/wishdeck/commit/c58d2c55ee0c9670e113afbcb1ec45b75abf0495))
+* **gift-exchange:** protect people and open private lists to their giver ([#221](https://github.com/jorblad/wishdeck/issues/221)) ([b520ffc](https://github.com/jorblad/wishdeck/commit/b520ffc89e62e9bf25109cc8e200509a75cfbac3))
+* **gift-exchange:** stop impossible draws from freezing the server ([#220](https://github.com/jorblad/wishdeck/issues/220)) ([dbe5b3a](https://github.com/jorblad/wishdeck/commit/dbe5b3aefa163644542eb45c034d7014cfde3e7e))
+* **users:** keep gift groups when an organizer's account is deleted ([#228](https://github.com/jorblad/wishdeck/issues/228)) ([87a365c](https://github.com/jorblad/wishdeck/commit/87a365cb27a25715a9a34317624fd9003942b7a9))
+* **utils:** only fetch public links for signed-in users ([#225](https://github.com/jorblad/wishdeck/issues/225)) ([389f47b](https://github.com/jorblad/wishdeck/commit/389f47ba97626655e84c55cff357f89e9a89310d))
+* **wishlists:** hide claims from the recipient and let claimers undo them ([#218](https://github.com/jorblad/wishdeck/issues/218)) ([a44319a](https://github.com/jorblad/wishdeck/commit/a44319a96c554a0334e47f832896670f234c1b86))
+* **wishlists:** keep the scroll position when a list reloads ([#229](https://github.com/jorblad/wishdeck/issues/229)) ([a82ce06](https://github.com/jorblad/wishdeck/commit/a82ce06643f565d31c2784619705921f3bdd2da7))
+* **wishlists:** let givers release abandoned claims ([#230](https://github.com/jorblad/wishdeck/issues/230)) ([440e144](https://github.com/jorblad/wishdeck/commit/440e144f26cc813e519c96caad045c1e1ac7b431))
+* **wishlists:** sort lists by age and hide emails in the public directory ([#224](https://github.com/jorblad/wishdeck/issues/224)) ([3627b56](https://github.com/jorblad/wishdeck/commit/3627b562b52189c76a140fe669ed99d60b22e1c0))
+* **wishlists:** stop deleting archived items when a list is viewed ([#217](https://github.com/jorblad/wishdeck/issues/217)) ([995da0a](https://github.com/jorblad/wishdeck/commit/995da0acdbcc1dbaf434355c1b6fb39ecd093060))
+* **wishlists:** tell givers when a claimed item is deleted ([#231](https://github.com/jorblad/wishdeck/issues/231)) ([e4195aa](https://github.com/jorblad/wishdeck/commit/e4195aa772baead25a262332ba423d8d9109a302))
+
 ## [1.7.0](https://github.com/jorblad/wishdeck/compare/v1.6.0...v1.7.0) (2026-12-17)
 
 
