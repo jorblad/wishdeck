@@ -562,7 +562,7 @@ async function removeMember(p) {
 async function runDraw() {
   Dialog.create({
     title: t('giftExchange.runDraw'),
-    message: t('giftExchange.drawConfirm'),
+    message: t(assignments.value.length ? 'giftExchange.redrawConfirm' : 'giftExchange.drawConfirm'),
     cancel: true,
   }).onOk(async () => {
     const { data } = await api.post(`/gift-exchange/groups/${route.params.id}/draw`);

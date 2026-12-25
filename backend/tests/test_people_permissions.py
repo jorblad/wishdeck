@@ -132,3 +132,52 @@ async def test_assigned_giver_can_open_and_claim_from_private_list(client):
     assert seen.status_code == 200
     assert seen.json()["can_edit"] is False
     assert (await client.post(claim_url)).status_code == 200
+
+
+async def test_draw_stays_visible_after_new_year(client, monkeypatch):
+    from datetime import date
+
+    from app.api.v1 import gift_exchange
+
+    today = date(2026, 12, 20)
+    monkeypatch.setattr(gift_exchange, "_today", lambda: today)
+    await _as(client, "admin")
+    anna_id = await _as(client, "anna")
+    organizer_id = await _as(client, "organizer")
+    anna = await _person(client, "Anna", user_id=anna_id)
+    me = await _person(client, "Me", user_id=organizer_id)
+    gid = (await client.post(GROUPS, json={"name": "G"})).json()["id"]
+    for p in (anna, me):
+        await client.post(f"{GROUPS}/{gid}/members", json={"person_id": p["id"]})
+    await client.post(f"{GROUPS}/{gid}/draw")
+
+    await _as(client, "anna")
+    wl = (await client.post(
+        "/api/v1/wishlists", json={"title": "Private", "person_id": anna["id"]}
+    )).json()
+    assert wl["person_id"] == anna["id"]
+
+    await _as(client, "organizer")
+    mine_url = f"{GROUPS}/{gid}/assignment/me"
+    list_url = f"/api/v1/wishlists/public/{wl['slug']}"
+    for today in (date(2027, 1, 1), date(2027, 2, 28)):
+        mine = await client.get(mine_url)
+        assert mine.status_code == 200 and mine.json()["year"] == 2026
+        assert len((await client.get(f"{GROUPS}/{gid}/assignments")).json()) == 2
+        assert (await client.get(list_url)).status_code == 200
+
+    today = date(2027, 3, 1)
+    assert (await client.get(mine_url)).status_code == 404
+    assert (await client.get(list_url)).status_code == 403
+
+
+async def test_creating_a_list_cannot_take_over_someones_link(client):
+    await _as(client, "admin")
+    anna = await _person(client, "Anna")
+    first = await client.post(
+        "/api/v1/wishlists", json={"title": "Real", "person_id": anna["id"]}
+    )
+    assert first.status_code == 201
+    await _as(client, "stranger")
+    r = await client.post("/api/v1/wishlists", json={"title": "Fake", "person_id": anna["id"]})
+    assert r.status_code == 403
