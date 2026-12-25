@@ -175,6 +175,9 @@
             </q-item-section>
             <q-item-section>
               <q-item-label>{{ item.title }}</q-item-label>
+              <q-item-label v-if="item.removed" caption class="text-weight-bold">
+                {{ t('wishlist.removedItem') }}
+              </q-item-label>
               <q-item-label v-if="item.price != null || item.quantity != null" caption>
                 {{ item.price != null ? item.price + ' ' + (item.currency || '') : '' }}
                 <span v-if="item.quantity != null" class="q-ml-xs">×{{ item.quantity }}</span>
@@ -184,7 +187,7 @@
               </q-item-label>
             </q-item-section>
             <q-item-section side>
-              <template v-if="canEdit">
+              <template v-if="canEdit && !item.removed">
                 <q-btn
                   v-if="!item.archived"
                   size="sm"
@@ -312,7 +315,7 @@
     <ItemInfoDialog
       v-model="itemDialog.open"
       :item="itemDialog.item"
-      :is-owner="canEdit"
+      :is-owner="canEdit && !itemDialog.item?.removed"
       :allow-claims="showClaims"
       :categories="wishlist ? wishlist.categories : []"
       :wishlist-slug="wishlist ? wishlist.slug : ''"
@@ -542,7 +545,7 @@ function onItemArchived(item) {
 const grouped = computed(() => {
   if (!wishlist.value) return [];
   let items = (wishlist.value.items || []).filter((item) => {
-    if (item.archived && !showArchived.value) return false;
+    if (item.archived && !item.removed && !showArchived.value) return false;
     if (itemFilterCategory.value && item.category_id !== itemFilterCategory.value) return false;
     if (showClaims.value && itemFilterStatus.value && item.status !== itemFilterStatus.value) return false;
     return true;

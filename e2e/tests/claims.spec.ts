@@ -47,6 +47,14 @@ test('claims can be undone and stay hidden from the owner', async ({ browser }) 
   await expect(ownerPage.getByText(/Claim|Purchased|Bought/).filter({ hasNotText: 'Claim list' })).toHaveCount(0);
   await expect(ownerPage.getByLabel('Status')).toHaveCount(0);
 
+  // If the owner deletes the item, the giver finds out.
+  await ownerPage.locator('.q-item', { hasText: 'Scarf' }).getByRole('button').last().click();
+  await ownerPage.getByRole('button', { name: 'OK' }).click();
+  await expect(ownerPage.getByText('Scarf', { exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText('Deleted from the wishlist after it was claimed')).toBeVisible();
+  await expect(page.getByTestId('my-claim')).toContainText('Bought by you');
+
   await Promise.all([owner.close(), giver.close(), other.close()]);
 });
 

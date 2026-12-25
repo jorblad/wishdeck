@@ -78,8 +78,7 @@ async def list_my_wishlists(
     for wl in rows:
         _apply_share_flags(wl, user)
         await _apply_claim_visibility(session, wl, wl.items, user)
-        if not include_archived_items:
-            _exclude_archived_items(wl)
+        _hide_items(wl, include_archived=include_archived_items)
     return rows
 
 
@@ -119,7 +118,11 @@ async def list_public_wishlists(
 ) -> list[WishlistPublicSummary]:
     item_count = (
         select(func.count(WishItem.id))
-        .where(WishItem.wishlist_id == Wishlist.id, WishItem.archived == False)  # noqa: E712
+        .where(
+            WishItem.wishlist_id == Wishlist.id,
+            WishItem.archived.is_(False),
+            WishItem.removed.is_(False),
+        )
         .correlate(Wishlist)
         .scalar_subquery()
     )
@@ -161,8 +164,7 @@ async def get_wishlist(
     await session.refresh(wl, attribute_names=["categories", "items", "shares"])
     _apply_share_flags(wl, user)
     await _apply_claim_visibility(session, wl, wl.items, user)
-    if not include_archived:
-        _exclude_archived_items(wl)
+    _hide_items(wl, include_archived=include_archived)
     return wl
 
 
@@ -188,6 +190,7 @@ async def update_wishlist(
     await session.refresh(wl, attribute_names=["categories", "items", "shares"])
     _apply_share_flags(wl, user)
     await _apply_claim_visibility(session, wl, wl.items, user)
+    _hide_items(wl, include_archived=True)
     return wl
 
 
@@ -340,7 +343,12 @@ async def delete_item(
     user: User = Depends(get_current_user),
 ) -> Response:
     item = await _get_item_for_owner(session, item_id, user)
-    await session.delete(item)
+    if item.status == ClaimStatus.OPEN:
+        await session.delete(item)
+    else:
+        # Somebody may have bought it already. They see that it was deleted; the
+        # person who deletes it is not told, because that would spoil the gift.
+        item.removed = True
     await session.flush()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -478,6 +486,8 @@ async def release_claim(
     item = await _get_releasable_claim(session, item_id, user, x_claim_token)
     item.status = ClaimStatus.OPEN
     item.claimed_by = item.claimed_by_name = item.claimed_at = None
+    if item.removed:
+        await session.delete(item)
     await session.flush()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -535,11 +545,27 @@ async def _apply_claim_visibility(
             set_committed_value(item, "claimed_by_name", None)
 
 
+def _hide_items(wl: Wishlist, include_archived: bool = False) -> None:
+    """Leave out items that the viewer should not get.
+
+    That is archived ones, unless asked for, and for the recipient also those they
+    have deleted. Other viewers keep seeing a deleted item as long as it is claimed.
+
+    ``set_committed_value`` changes only what is serialized. A plain assignment
+    counts as removing the items, and the ``delete-orphan`` cascade would then
+    delete them from the database when the request commits.
+    """
+    set_committed_value(wl, "items", [
+        item for item in wl.items
+        if (not wl.is_recipient if item.removed else include_archived or not item.archived)
+    ])
+
+
 async def _get_item_for_owner(session: AsyncSession, item_id: str, user: User) -> WishItem:
     item = (await session.execute(
         select(WishItem).where(WishItem.id == item_id)
     )).scalar_one_or_none()
-    if not item:
+    if not item or item.removed:
         raise HTTPException(status_code=404, detail="Not found")
     wl = await get_wishlist_or_404(session, item.wishlist_id)
     await assert_edit(session, wl, user)
@@ -571,23 +597,12 @@ async def public_wishlist(
     if not await _can_see(session, wl, user):
         raise HTTPException(status_code=403, detail="Private list")
     await _apply_claim_visibility(session, wl, wl.items, user)
-    if not include_archived:
-        _exclude_archived_items(wl)
+    _hide_items(wl, include_archived=include_archived)
     # A signed-in owner/collaborator opening the shared link should get the same
     # editing controls as on the owner route; anonymous visitors stay read-only.
     if user is not None:
         _apply_share_flags(wl, user)
     return wl
-
-
-def _exclude_archived_items(wl: Wishlist) -> None:
-    """Filter archived items out of an eager-loaded wishlist.items collection.
-
-    ``set_committed_value`` changes only what is serialized. A plain assignment
-    counts as removing the items, and the ``delete-orphan`` cascade would then
-    delete them from the database when the request commits.
-    """
-    set_committed_value(wl, "items", [item for item in wl.items if not item.archived])
 
 
 def _utcnow():

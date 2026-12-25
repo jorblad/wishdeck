@@ -162,6 +162,7 @@ export default {
     copyFailed: 'Could not copy link',
     claim: 'Claim',
     claimedBy: 'Claimed by {name}',
+    removedItem: 'Deleted from the wishlist after it was claimed',
     claimedByMe: 'Claimed by you',
     boughtByMe: 'Bought by you',
     markPurchased: 'Mark as bought',
