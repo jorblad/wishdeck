@@ -108,6 +108,9 @@
           <q-chip v-if="allowClaims && item.status" :color="statusColor(item.status)" text-color="white" class="q-mb-md">
             {{ t('wishlist.status.' + item.status) }}
           </q-chip>
+          <div v-if="allowClaims && item.claimed_by_name" class="text-caption q-mb-sm">
+            {{ t('wishlist.claimedBy', { name: item.claimed_by_name }) }}
+          </div>
           <div v-if="item.url" class="q-mt-sm">
             <q-btn
               :href="item.url"

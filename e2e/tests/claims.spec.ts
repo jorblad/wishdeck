@@ -1,0 +1,77 @@
+import { test, expect, type Browser } from '@playwright/test';
+
+async function signedIn(browser: Browser, name: string) {
+  const context = await browser.newContext();
+  const email = `${name.toLowerCase()}_${Date.now()}@example.com`;
+  await context.request.post('/api/v1/auth/register', {
+    data: { email, password: 'S3cret!!', full_name: name },
+  });
+  await context.request.post('/api/v1/auth/login', {
+    data: { username: email, password: 'S3cret!!' },
+  });
+  return context;
+}
+
+test('claims can be undone and stay hidden from the owner', async ({ browser }) => {
+  const owner = await signedIn(browser, 'Owner');
+  const list = await (
+    await owner.request.post('/api/v1/wishlists', {
+      data: { title: 'Claim list', visibility: 'unlisted' },
+    })
+  ).json();
+  await owner.request.post(`/api/v1/wishlists/${list.id}/items`, { data: { title: 'Scarf' } });
+
+  // A signed-in giver claims, undoes it, claims again and marks it as bought.
+  const giver = await signedIn(browser, 'Giver');
+  const page = await giver.newPage();
+  await page.goto(`/wishlists/${list.slug}`);
+  await page.getByRole('button', { name: 'Claim', exact: true }).click();
+  await page.getByTestId('my-claim').click();
+  await page.getByText('Cancel my claim').click();
+  await page.getByRole('button', { name: 'Claim', exact: true }).click();
+  await page.getByTestId('my-claim').click();
+  await page.getByText('Mark as bought').click();
+  await expect(page.getByTestId('my-claim')).toContainText('Bought by you');
+
+  // Another person sees who has it and cannot take it.
+  const other = await signedIn(browser, 'Other');
+  const otherPage = await other.newPage();
+  await otherPage.goto(`/wishlists/${list.slug}`);
+  await expect(otherPage.getByText('Claimed by Giver')).toBeVisible();
+  await expect(otherPage.getByRole('button', { name: 'Purchased', exact: true })).toBeDisabled();
+
+  // The owner sees neither the claim nor a way to filter on it.
+  const ownerPage = await owner.newPage();
+  await ownerPage.goto(`/wishlists/owner/${list.id}`);
+  await expect(ownerPage.getByText('Scarf')).toBeVisible();
+  await expect(ownerPage.getByText(/Claim|Purchased|Bought/).filter({ hasNotText: 'Claim list' })).toHaveCount(0);
+  await expect(ownerPage.getByLabel('Status')).toHaveCount(0);
+
+  await Promise.all([owner.close(), giver.close(), other.close()]);
+});
+
+test('a visitor without an account can claim and undo it', async ({ browser }) => {
+  const owner = await signedIn(browser, 'Owner2');
+  const list = await (
+    await owner.request.post('/api/v1/wishlists', {
+      data: { title: 'Visitor list', visibility: 'unlisted' },
+    })
+  ).json();
+  await owner.request.post(`/api/v1/wishlists/${list.id}/items`, { data: { title: 'Mug' } });
+
+  const visitor = await browser.newContext();
+  const page = await visitor.newPage();
+  await page.goto(`/wishlists/${list.slug}`);
+  await page.getByRole('button', { name: 'Claim', exact: true }).click();
+  await page.getByLabel('Your name (optional)').fill('Grandma');
+  await page.getByRole('button', { name: 'OK' }).click();
+  await expect(page.getByTestId('my-claim')).toContainText('Claimed by you');
+
+  // It survives a reload, because the token is kept in the browser.
+  await page.reload();
+  await page.getByTestId('my-claim').click();
+  await page.getByText('Cancel my claim').click();
+  await expect(page.getByRole('button', { name: 'Claim', exact: true })).toBeVisible();
+
+  await Promise.all([owner.close(), visitor.close()]);
+});
