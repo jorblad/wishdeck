@@ -345,6 +345,18 @@ async def delete_item(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+async def _can_see(session: AsyncSession, wl: Wishlist, user: Optional[User]) -> bool:
+    """Whether the caller may open the list through its link."""
+    return wl.visibility != Visibility.PRIVATE or (
+        user is not None
+        and (
+            wl.owner_id == user.id
+            or any(s.user_id == user.id for s in wl.shares)
+            or await is_assigned_giver(session, wl.person_id, user)
+        )
+    )
+
+
 async def _get_claimable_item(
     session: AsyncSession, item_id: str, user: Optional[User]
 ) -> WishItem:
@@ -357,15 +369,7 @@ async def _get_claimable_item(
     wl = await get_wishlist_or_404(session, item.wishlist_id)
 
     # A private list must look the same as a missing one to everybody else.
-    can_see = wl.visibility != Visibility.PRIVATE or (
-        user is not None
-        and (
-            wl.owner_id == user.id
-            or any(s.user_id == user.id for s in wl.shares)
-            or await is_assigned_giver(session, wl.person_id, user)
-        )
-    )
-    if not can_see or wl.archived or item.archived:
+    if not await _can_see(session, wl, user) or wl.archived or item.archived:
         raise HTTPException(status_code=404, detail="Not found")
 
     allow_claims = await effective_value("ALLOW_CLAIMS", session)
@@ -534,9 +538,7 @@ async def public_wishlist(
     )).scalar_one_or_none()
     if not wl or wl.archived:
         raise HTTPException(status_code=404, detail="Not found")
-    if wl.visibility == Visibility.PRIVATE and not (
-        user is not None and await is_assigned_giver(session, wl.person_id, user)
-    ):
+    if not await _can_see(session, wl, user):
         raise HTTPException(status_code=403, detail="Private list")
     await _apply_claim_visibility(session, wl, wl.items, user)
     if not include_archived:

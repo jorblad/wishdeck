@@ -257,7 +257,18 @@
         </q-list>
       </q-expansion-item>
     </template>
-    <div v-else class="text-center text-grey">{{ t(isPrivate ? 'wishlist.privateList' : 'wishlist.notFound') }}</div>
+    <div v-else class="text-center">
+      <div class="text-grey">{{ t(isPrivate ? 'wishlist.privateList' : 'wishlist.notFound') }}</div>
+      <template v-if="isPrivate && !auth.isAuthenticated">
+        <div class="q-mt-md">{{ t('wishlist.privateSignIn') }}</div>
+        <q-btn
+          color="primary"
+          class="q-mt-sm"
+          :label="t('login.signIn')"
+          :to="{ name: 'login', query: { redirect: route.fullPath } }"
+        />
+      </template>
+    </div>
 
     <WishlistEditDialog
       v-model="editDialog.open"
@@ -469,8 +480,8 @@ function openEdit() {
   editDialog.value = { open: true, wishlist: wishlist.value };
 }
 function onSaved(data) {
-  // A list made private can no longer be opened from its public link, so move
-  // to the owner view instead of reloading a URL that now returns 403.
+  // Visitors can no longer open the link of a list made private, so move to the
+  // owner view, whose address nobody would think of passing on.
   if (route.name === 'public-wishlist' && data?.visibility === 'private') {
     router.push({ name: 'owner-wishlist', params: { id: data.id } });
     return;

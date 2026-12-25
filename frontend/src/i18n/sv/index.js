@@ -71,6 +71,7 @@ export default {
     backToLogin: 'Tillbaka till inloggning',
     signingIn: 'Loggar in…',
     passwordHint: 'Lösenordet måste ha minst 8 tecken.',
+    sessionExpired: 'Du har blivit utloggad. Logga in för att fortsätta.',
     errors: {
       invalidCredentials: 'Fel e-post eller lösenord. Har du glömt lösenordet kan administratören ge dig ett nytt.',
       tooManyAttempts: 'För många misslyckade försök. Vänta fem minuter och försök igen.',
@@ -178,6 +179,7 @@ export default {
     loadFailed: 'Kunde inte ladda önskelistan',
     notFound: 'Önskelistan hittades inte',
     privateList: 'Den här listan är privat. Be personen den tillhör att dela den med dig.',
+    privateSignIn: 'Om den har delats med dig kan du logga in för att se den.',
     sort: {
       label: 'Sortera saker efter',
       priority: 'Prioritet',

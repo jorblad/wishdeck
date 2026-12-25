@@ -300,3 +300,24 @@ async def test_public_view_reports_edit_rights_for_signed_in_users(client):
     viewer = (await client.get(url)).json()
     assert viewer["can_edit"] is False
     assert viewer["shared_with_me"] is True
+
+
+async def test_collaborator_can_open_the_link_of_a_private_list(client):
+    await register_and_login(client, email="owner@example.com")
+    wl = await _make_wishlist(client)
+    for name in ("friend", "stranger"):
+        await _register(client, f"{name}@example.com")
+    friend_id = (await client.get("/api/v1/users?q=friend")).json()[0]["id"]
+    await client.post(
+        f"/api/v1/wishlists/{wl['id']}/shares", json={"user_id": friend_id, "can_edit": False}
+    )
+    url = f"/api/v1/wishlists/public/{wl['slug']}"
+    assert (await client.get(url)).status_code == 200
+
+    await client.post("/api/v1/auth/logout")
+    assert (await client.get(url)).status_code == 403
+    for name, expected in (("friend", 200), ("stranger", 403)):
+        await client.post(
+            "/api/v1/auth/login", json={"username": f"{name}@example.com", "password": "S3cret!!"}
+        )
+        assert (await client.get(url)).status_code == expected

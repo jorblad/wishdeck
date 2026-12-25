@@ -8,6 +8,13 @@
           </q-card-section>
 
           <q-card-section>
+            <div
+              v-if="route.query.expired && !errorMessage"
+              class="bg-blue-1 text-blue-10 rounded-borders q-pa-sm q-mb-md"
+              role="status"
+            >
+              {{ t('login.sessionExpired') }}
+            </div>
             <q-form @submit.prevent="mode === 'login' ? localLogin() : localRegister()">
               <q-input v-model="email" :label="t('login.email')" type="email" autofocus />
               <q-input v-if="mode === 'register'" v-model="fullName" :label="t('login.fullName')" class="q-mt-sm" />
