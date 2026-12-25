@@ -68,6 +68,17 @@
         />
       </div>
 
+      <q-toggle
+        class="q-mt-md"
+        :model-value="group.show_assignments"
+        :disable="savingVisibility"
+        :label="t('giftExchange.showAssignments')"
+        @update:model-value="setShowAssignments"
+      />
+      <div class="text-caption text-grey-7">
+        {{ t('giftExchange.showAssignmentsHint') }}
+      </div>
+
       <div class="text-subtitle1 q-mt-lg" v-if="assignments.length">
         {{ t('giftExchange.assignments') }}
       </div>
@@ -323,6 +334,7 @@ const members = ref([]);
 const assignments = ref([]);
 const myAssignment = ref(null);
 const drawError = ref('');
+const savingVisibility = ref(false);
 
 const historyOpen = ref(false);
 const historyYear = ref(new Date().getFullYear() - 1);
@@ -365,10 +377,14 @@ async function load() {
   try {
     const { data } = await api.get(`/gift-exchange/groups/${route.params.id}`);
     group.value = data;
-    const { data: a } = await api.get(
-      `/gift-exchange/groups/${route.params.id}/assignments`,
-    );
-    assignments.value = a || [];
+    if (isOwner.value || data.show_assignments) {
+      const { data: a } = await api.get(
+        `/gift-exchange/groups/${route.params.id}/assignments`,
+      );
+      assignments.value = a || [];
+    } else {
+      assignments.value = [];
+    }
     if (isOwner.value) {
       members.value = data.members || [];
       await loadHistoryYears();
@@ -543,6 +559,18 @@ async function runDraw() {
     assignments.value = data.assignments || [];
     await load();
   });
+}
+
+async function setShowAssignments(value) {
+  savingVisibility.value = true;
+  try {
+    const { data } = await api.put(`/gift-exchange/groups/${route.params.id}`, {
+      show_assignments: value,
+    });
+    group.value.show_assignments = data.show_assignments;
+  } finally {
+    savingVisibility.value = false;
+  }
 }
 
 async function removeGroup() {

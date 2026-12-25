@@ -302,7 +302,9 @@ class GiftGroupCreate(BaseModel):
 
 
 class GiftGroupUpdate(BaseModel):
-    name: str = Field(..., min_length=1, max_length=255)
+    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    # Whether members can see the full list of who gives to whom.
+    show_assignments: Optional[bool] = None
 
 
 class PersonBase(BaseModel):
@@ -342,6 +344,7 @@ class GiftGroupOut(BaseModel):
     id: str
     name: str
     owner_id: str
+    show_assignments: bool = False
     members: list[PersonOut] = []
     my_assignment: Optional["GiftMyAssignment"] = None
 

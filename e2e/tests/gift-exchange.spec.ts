@@ -74,7 +74,7 @@ test.describe('Gift exchange', () => {
      await expect(page.getByText('Family 2026')).toBeVisible();
    });
 
-  test('a member sees who gives to whom, read-only', async ({ page, browser }) => {
+  test('organizer chooses whether members see who gives to whom', async ({ page, browser }) => {
     const stamp = Date.now();
     const password = 'S3cret!!';
     const login = async (p: typeof page, email: string) => {
@@ -105,6 +105,17 @@ test.describe('Gift exchange', () => {
     expect((await page.request.post(`${api}/${group.id}/draw`)).ok()).toBeTruthy();
 
     await member.goto(`/gift-exchange/${group.id}`);
+    await expect(member.getByText(/You are giving to/)).toBeVisible();
+    await expect(member.getByText(/gives to/)).toHaveCount(0);
+
+    // The organizer turns the setting on.
+    await page.goto(`/gift-exchange/${group.id}`);
+    const toggle = page.getByRole('switch', { name: 'Members can see all assignments' });
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+
+    await member.reload();
     await expect(member.getByText(/You are giving to/)).toBeVisible();
     await expect(member.getByText(/gives to/)).toHaveCount(3);
     await expect(member.getByRole('button', { name: 'Run draw' })).toHaveCount(0);

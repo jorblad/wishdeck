@@ -243,7 +243,7 @@ async def test_assignment_includes_receiver_wishlist_slug(client, monkeypatch):
 
 
 
-async def test_members_see_full_assignment_list(client, monkeypatch):
+async def test_members_see_full_assignment_list_when_enabled(client, monkeypatch):
     _enable(monkeypatch)
     await register_and_login(client)
     gid = (
@@ -278,11 +278,28 @@ async def test_members_see_full_assignment_list(client, monkeypatch):
     alice = (await client.get("/api/v1/auth/me")).json()
     assert (await client.get(f"{url}/assignments")).status_code == 404
 
-    # Once linked to a person in the group they see every pairing.
+    # Linked to a person in the group they see only their own pairing by default.
     await client.post("/api/v1/auth/logout")
     await register_and_login(client)
     link = await client.put(f"/api/v1/people/{ids['Alice']}", json={"user_id": alice["id"]})
     assert link.status_code == 200, link.text
+    await client.post("/api/v1/auth/logout")
+    await register_and_login(client, email="alice@example.com")
+
+    assert (await client.get(f"{url}/assignments")).status_code == 403
+    detail = (await client.get(url)).json()
+    assert detail["show_assignments"] is False
+    assert detail["my_assignment"]["receiver_name"] == "Bob"
+    # Members cannot turn the setting on themselves.
+    assert (await client.put(url, json={"show_assignments": True})).status_code == 403
+
+    # The organizer turns it on without touching the name.
+    await client.post("/api/v1/auth/logout")
+    await register_and_login(client)
+    updated = await client.put(url, json={"show_assignments": True})
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["show_assignments"] is True
+    assert updated.json()["name"] == "Family"
     await client.post("/api/v1/auth/logout")
     await register_and_login(client, email="alice@example.com")
 
