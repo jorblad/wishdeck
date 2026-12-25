@@ -188,3 +188,30 @@ async def test_update_own_profile(client):
 
     me = (await client.get("/api/v1/auth/me")).json()
     assert me["full_name"] == "Renamed Me"
+
+
+async def test_viewing_a_list_keeps_archived_items(client):
+    await register_and_login(client)
+    wl = await _make_wishlist(client, visibility="public")
+    item = (await client.post(
+        f"/api/v1/wishlists/{wl['id']}/items", json={"title": "Old wish"}
+    )).json()
+    await client.put(
+        f"/api/v1/wishlists/items/{item['id']}", json={"title": "Old wish", "archived": True}
+    )
+
+    # Every read that hides archived items must leave them in the database.
+    for url in (
+        f"/api/v1/wishlists/{wl['id']}",
+        "/api/v1/wishlists",
+        f"/api/v1/wishlists/public/{wl['slug']}",
+    ):
+        r = await client.get(url)
+        assert r.status_code == 200
+        body = r.json()[0] if isinstance(r.json(), list) else r.json()
+        assert body["items"] == []
+
+        kept = await client.get(
+            f"/api/v1/wishlists/{wl['id']}", params={"include_archived": True}
+        )
+        assert [i["id"] for i in kept.json()["items"]] == [item["id"]], url

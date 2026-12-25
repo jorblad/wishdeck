@@ -250,7 +250,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
@@ -317,8 +317,13 @@ const filteredWishlists = computed(() => {
 });
 
 async function load() {
-  const { data } = await api.get('/wishlists');
-  wishlists.value = data;
+  const requests = [api.get('/wishlists')];
+  // The API returns either active or archived lists, never both at once.
+  if (filterArchived.value) {
+    requests.push(api.get('/wishlists', { params: { archived: true } }));
+  }
+  const responses = await Promise.all(requests);
+  wishlists.value = responses.flatMap((r) => r.data);
 }
 async function loadGiftGroups() {
   if (!publicSettings.featureGiftExchange) return;
@@ -415,6 +420,7 @@ function removeWishlist(wl) {
     }
   });
 }
+watch(filterArchived, load);
 onMounted(async () => {
   if (!publicSettings.loaded) await publicSettings.load();
   // Determine auth state (also covers a full page reload at "/").
