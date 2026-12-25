@@ -18,6 +18,12 @@
                 class="q-mt-sm"
               />
               <q-input v-model="password" :label="t('login.password')" type="password" class="q-mt-sm" />
+              <div v-if="mode === 'register'" class="text-caption text-grey q-mt-xs">
+                {{ t('login.passwordHint') }}
+              </div>
+              <div v-if="errorMessage" class="bg-negative text-white rounded-borders q-pa-sm q-mt-md" role="alert">
+                {{ errorMessage }}
+              </div>
               <q-btn
                 type="submit"
                 color="primary"
@@ -32,7 +38,7 @@
                 flat
                 dense
                 :label="mode === 'login' ? t('login.createAnAccount') : t('login.haveAccount')"
-                @click="mode = mode === 'login' ? 'register' : 'login'"
+                @click="toggleMode"
               />
             </div>
 
@@ -60,6 +66,7 @@ import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
 import { useAuthStore } from 'stores/auth';
+import { authErrorMessage } from 'src/utils/authErrors';
 
 const { t } = useI18n();
 const $q = useQuasar();
@@ -73,6 +80,7 @@ const password = ref('');
 const fullName = ref('');
 const username = ref('');
 const loading = ref(false);
+const errorMessage = ref('');
 const oidc = ref({ enabled: false, name: '', issuer_url: '', client_id: '', scopes: '' });
 
 onMounted(async () => {
@@ -94,13 +102,19 @@ async function afterAuth() {
   }
 }
 
+function toggleMode() {
+  mode.value = mode.value === 'login' ? 'register' : 'login';
+  errorMessage.value = '';
+}
+
 async function localLogin() {
   loading.value = true;
+  errorMessage.value = '';
   try {
     await api.post('/auth/login', { username: email.value, password: password.value });
     await afterAuth();
   } catch (e) {
-    console.error(e);
+    errorMessage.value = authErrorMessage(e, t);
   } finally {
     loading.value = false;
   }
@@ -108,6 +122,7 @@ async function localLogin() {
 
 async function localRegister() {
   loading.value = true;
+  errorMessage.value = '';
   try {
     await api.post('/auth/register', {
       email: email.value,
@@ -117,7 +132,7 @@ async function localRegister() {
     });
     await localLogin(); // first user is promoted to admin automatically
   } catch (e) {
-    console.error(e);
+    errorMessage.value = authErrorMessage(e, t);
   } finally {
     loading.value = false;
   }
