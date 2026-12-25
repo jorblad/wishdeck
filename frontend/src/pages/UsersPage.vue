@@ -199,7 +199,7 @@ async function setActive(row, value) {
 async function remove(row) {
   $q.dialog({
     title: t('users.delete'),
-    message: `${t('users.confirmDelete')} (${row.email})?`,
+    message: `${t('users.confirmDelete')} (${row.email})? ${t('users.deleteConsequences')}`,
     cancel: true,
     persistent: true,
   }).onOk(async () => {

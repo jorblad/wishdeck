@@ -290,6 +290,7 @@ export default {
     saved: 'User saved',
     deleted: 'User deleted',
     confirmDelete: 'Delete this user',
+    deleteConsequences: 'Their wishlists are deleted too. You take over the gift groups they organize.',
   },
   settings: {
     title: 'Settings',

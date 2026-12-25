@@ -5,7 +5,7 @@ import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_admin
@@ -19,6 +19,8 @@ from app.core.security import (
 )
 from app.db.session import get_session
 from app.models.core import AuthProvider, User, UserRole
+from app.models.gift_exchange import GiftGroup, Person
+from app.models.wishlist import WishlistShare
 from app.schemas import (
     ChangePasswordRequest,
     CreateUserRequest,
@@ -446,6 +448,19 @@ async def delete_user(
     user = (await session.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    # The gift groups and people they organized are shared with others, so the admin
+    # takes them over. SQLite does not enforce foreign keys here, so also clean up
+    # what refers to the account.
+    await session.execute(
+        update(GiftGroup).where(GiftGroup.owner_id == user_id).values(owner_id=admin.id)
+    )
+    await session.execute(
+        update(Person).where(Person.created_by == user_id).values(created_by=admin.id)
+    )
+    await session.execute(
+        update(Person).where(Person.user_id == user_id).values(user_id=None)
+    )
+    await session.execute(delete(WishlistShare).where(WishlistShare.user_id == user_id))
     await session.delete(user)
     response.status_code = status.HTTP_204_NO_CONTENT
     return response
