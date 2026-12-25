@@ -8,26 +8,20 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import smtplib
-import ssl
 from collections.abc import Awaitable
 from dataclasses import dataclass
-from email.message import EmailMessage
 from typing import Any
 
 import httpx2
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core import web_push
+from app.core import mailer, web_push
 from app.core.config import resolve_settings
 from app.core.settings_service import get_db_settings
 from app.models.core import PushSubscription, User, UserRole
 
 logger = logging.getLogger("wishdeck.admin_notice")
-
-# Works without a domain, but only reaches the owner of the Resend account.
-_RESEND_TEST_SENDER = "WishDeck <onboarding@resend.dev>"
 
 _TEXTS = {
     "en": {
@@ -64,6 +58,8 @@ class Notice:
     text: str
     # Only for email, which goes straight to the admins' own addresses.
     email_text: str
+    # Also sent by email when only password resets use email.
+    is_test: bool = False
 
 
 def _texts(recipients: Recipients) -> dict[str, str]:
@@ -86,7 +82,9 @@ def registration_notice(recipients: Recipients, name: str | None, email: str) ->
 
 def test_notice(recipients: Recipients) -> Notice:
     texts = _texts(recipients)
-    return Notice(title=texts["test_title"], text=texts["test"], email_text=texts["test"])
+    return Notice(
+        title=texts["test_title"], text=texts["test"], email_text=texts["test"], is_test=True
+    )
 
 
 async def prepare(session: AsyncSession, only: User | None = None) -> Recipients:
@@ -114,58 +112,6 @@ async def _send_ntfy(url: str, notice: Notice) -> None:
     async with httpx2.AsyncClient(timeout=10) as http_client:
         response = await http_client.post(url.strip(), content=notice.text.encode())
         response.raise_for_status()
-
-
-async def _send_resend(settings: dict[str, Any], to: list[str], notice: Notice) -> None:
-    errors = []
-    async with httpx2.AsyncClient(timeout=10) as http_client:
-        for address in to:  # one each, so that admins don't see each other's address
-            response = await http_client.post(
-                "https://api.resend.com/emails",
-                headers={"Authorization": f"Bearer {settings['RESEND_API_KEY'].strip()}"},
-                json={
-                    "from": settings["EMAIL_FROM"] or _RESEND_TEST_SENDER,
-                    "to": [address],
-                    "subject": notice.title,
-                    "text": notice.email_text,
-                },
-            )
-            if response.is_error:
-                errors.append(_resend_error(response))
-    if errors:
-        raise RuntimeError(errors[0])
-
-
-def _resend_error(response: httpx2.Response) -> str:
-    """Resend explains what to change, such as verifying the domain."""
-    try:
-        return str(response.json()["message"])
-    except (ValueError, KeyError, TypeError):
-        return f"HTTP {response.status_code}"
-
-
-def _send_smtp(settings: dict[str, Any], to: list[str], notice: Notice) -> None:
-    host = settings["SMTP_HOST"].strip()
-    port = settings["SMTP_PORT"]
-    security = settings["SMTP_SECURITY"]
-    username = settings["SMTP_USERNAME"]
-    context = ssl.create_default_context()
-    if security == "tls":
-        smtp = smtplib.SMTP_SSL(host, port, timeout=15, context=context)
-    else:
-        smtp = smtplib.SMTP(host, port, timeout=15)
-    with smtp:
-        if security == "starttls":
-            smtp.starttls(context=context)
-        if username:
-            smtp.login(username, settings["SMTP_PASSWORD"] or "")
-        for address in to:  # one each, so that admins don't see each other's address
-            message = EmailMessage()
-            message["Subject"] = notice.title
-            message["From"] = settings["EMAIL_FROM"] or username
-            message["To"] = address
-            message.set_content(notice.email_text)
-            smtp.send_message(message)
 
 
 async def _send_push(recipients: Recipients, notice: Notice) -> None:
@@ -213,10 +159,11 @@ async def deliver(recipients: Recipients, notice: Notice) -> dict[str, str | Non
     channels: dict[str, Awaitable[None]] = {}
     if settings["REGISTRATION_NOTIFY_URL"]:
         channels["ntfy"] = _send_ntfy(settings["REGISTRATION_NOTIFY_URL"], notice)
-    if settings["RESEND_API_KEY"] and recipients.emails:
-        channels["email"] = _send_resend(settings, recipients.emails, notice)
-    elif settings["SMTP_HOST"] and recipients.emails:
-        channels["email"] = asyncio.to_thread(_send_smtp, settings, recipients.emails, notice)
+    if mailer.is_configured(settings) and recipients.emails:
+        if notice.is_test or settings["NOTIFY_ADMINS_BY_EMAIL"]:
+            channels["email"] = mailer.send(
+                settings, recipients.emails, notice.title, notice.email_text
+            )
     if recipients.push_key and recipients.subscriptions:
         channels["push"] = _send_push(recipients, notice)
     results = await asyncio.gather(*(_attempt(c, sending) for c, sending in channels.items()))

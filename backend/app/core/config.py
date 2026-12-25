@@ -64,8 +64,9 @@ class Settings(BaseSettings):
     # --- Local auth ------------------------------------------------------
     ENABLE_REGISTRATION: bool = True
     REGISTRATION_NOTIFY_URL: Optional[str] = None  # ntfy topic, e.g. https://ntfy.sh/my-secret-topic
+    NOTIFY_ADMINS_BY_EMAIL: bool = True
 
-    # --- Email to admins (off until RESEND_API_KEY or SMTP_HOST is set) ---
+    # --- Email (off until RESEND_API_KEY or SMTP_HOST is set) -----------
     RESEND_API_KEY: Optional[str] = None  # used instead of SMTP when set
     EMAIL_FROM: Optional[str] = None
     SMTP_HOST: Optional[str] = None
@@ -142,23 +143,26 @@ SETTING_DEFINITIONS: list[dict[str, Any]] = [
      "label": "OIDC provider label", "help": "Button label, e.g. 'Keycloak'."},
     {"key": "OIDC_SCOPES", "type": "str", "group": "auth", "public": False,
      "label": "OIDC scopes", "help": "Space separated scopes."},
+    # Email
+    {"key": "RESEND_API_KEY", "type": "str", "group": "email", "public": False,
+     "label": "Resend API key", "help": "The easiest way to send email. Create a key with sending access at resend.com/api-keys. When email works and the base URL is your site's address, the login page also offers to reset a forgotten password."},
+    {"key": "EMAIL_FROM", "type": "str", "group": "email", "public": False,
+     "label": "Sender address", "help": "With Resend, use an address on a domain that you have verified there. If empty, emails only reach the address of your own Resend account. With a mail server, empty means the username."},
+    {"key": "SMTP_HOST", "type": "str", "group": "email", "public": False,
+     "label": "Mail server", "help": "Only if you don't use Resend. SMTP server, e.g. smtp.example.com."},
+    {"key": "SMTP_PORT", "type": "int", "group": "email", "public": False,
+     "label": "Mail server port", "help": "Usually 587 for STARTTLS and 465 for TLS."},
+    {"key": "SMTP_SECURITY", "type": "str", "group": "email", "public": False,
+     "label": "Mail server encryption", "help": "starttls, tls or none."},
+    {"key": "SMTP_USERNAME", "type": "str", "group": "email", "public": False,
+     "label": "Mail server username", "help": "Leave empty if the server needs no login."},
+    {"key": "SMTP_PASSWORD", "type": "str", "group": "email", "public": False,
+     "label": "Mail server password", "help": "Many providers need a separate app password."},
     # Notifications to the admins
+    {"key": "NOTIFY_ADMINS_BY_EMAIL", "type": "bool", "group": "notifications", "public": False,
+     "label": "Email admins about new accounts", "help": "Emails every admin when someone creates an account. Needs email to be set up."},
     {"key": "REGISTRATION_NOTIFY_URL", "type": "str", "group": "notifications", "public": False,
      "label": "Push address for new accounts", "help": "ntfy topic that gets a message with the person's name when someone creates an account, e.g. https://ntfy.sh/a-long-secret-name. Leave empty to turn off."},
-    {"key": "RESEND_API_KEY", "type": "str", "group": "notifications", "public": False,
-     "label": "Resend API key", "help": "The easiest way to email the admins when someone creates an account. Create a key with sending access at resend.com/api-keys. No mail server is needed."},
-    {"key": "EMAIL_FROM", "type": "str", "group": "notifications", "public": False,
-     "label": "Sender address", "help": "With Resend, use an address on a domain that you have verified there. If empty, emails only reach the address of your own Resend account. With a mail server, empty means the username."},
-    {"key": "SMTP_HOST", "type": "str", "group": "notifications", "public": False,
-     "label": "Mail server", "help": "Only if you don't use Resend. SMTP server that emails the admins, e.g. smtp.example.com."},
-    {"key": "SMTP_PORT", "type": "int", "group": "notifications", "public": False,
-     "label": "Mail server port", "help": "Usually 587 for STARTTLS and 465 for TLS."},
-    {"key": "SMTP_SECURITY", "type": "str", "group": "notifications", "public": False,
-     "label": "Mail server encryption", "help": "starttls, tls or none."},
-    {"key": "SMTP_USERNAME", "type": "str", "group": "notifications", "public": False,
-     "label": "Mail server username", "help": "Leave empty if the server needs no login."},
-    {"key": "SMTP_PASSWORD", "type": "str", "group": "notifications", "public": False,
-     "label": "Mail server password", "help": "Many providers need a separate app password."},
     # Features
     {"key": "ALLOW_CLAIMS", "type": "bool", "group": "features", "public": True,
      "label": "Allow item claims", "help": "Global switch: when off, nobody can reserve items, even on lists that allow claims."},

@@ -8,6 +8,7 @@ const MESSAGES = {
   'Email already registered': 'login.errors.emailTaken',
   'Username already in use': 'login.errors.usernameTaken',
   'Invalid email': 'login.errors.invalidEmail',
+  'Invalid or expired reset link': 'login.errors.resetLinkInvalid',
   'Current password is incorrect': 'login.errors.currentPasswordWrong',
 };
 

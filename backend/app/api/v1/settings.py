@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_admin
+from app.core import password_reset
 from app.core.config import NON_EDITABLE_KEYS
 from app.core.settings_service import (
     ensure_seed_settings,
@@ -28,7 +29,11 @@ async def public_settings(
     can read e.g. ``DEFAULT_LOCALE`` regardless of where it was configured.
     """
     settings = await get_resolved_settings(session)
-    return {s["key"]: s["value"] for s in settings if s.get("public")}
+    values = {s["key"]: s["value"] for s in settings}
+    return {
+        **{s["key"]: s["value"] for s in settings if s.get("public")},
+        "PASSWORD_RESET_AVAILABLE": password_reset.is_available(values),
+    }
 
 
 @router.get("", response_model=SettingsResponse)

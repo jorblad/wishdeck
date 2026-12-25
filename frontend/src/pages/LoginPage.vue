@@ -42,6 +42,14 @@
 
             <div class="text-center q-mt-sm">
               <q-btn
+                v-if="mode === 'login' && publicSettings.passwordReset"
+                flat
+                dense
+                class="full-width"
+                :label="t('resetPassword.forgot')"
+                to="/reset-password"
+              />
+              <q-btn
                 flat
                 dense
                 :label="mode === 'login' ? t('login.createAnAccount') : t('login.haveAccount')"
@@ -73,6 +81,7 @@ import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
 import { useAuthStore } from 'stores/auth';
+import { usePublicSettingsStore } from 'stores/publicSettings';
 import { authErrorMessage } from 'src/utils/authErrors';
 
 const { t } = useI18n();
@@ -81,6 +90,7 @@ const $q = useQuasar();
 const router = useRouter();
 const route = useRoute();
 const auth = useAuthStore();
+const publicSettings = usePublicSettingsStore();
 const mode = ref('login');
 const email = ref('');
 const password = ref('');
@@ -121,7 +131,10 @@ async function localLogin() {
     await api.post('/auth/login', { username: email.value, password: password.value });
     await afterAuth();
   } catch (e) {
-    errorMessage.value = authErrorMessage(e, t);
+    // Without password reset, the text tells people to ask the administrator.
+    errorMessage.value = publicSettings.passwordReset && e.response?.status === 401
+      ? t('login.errors.wrongLogin')
+      : authErrorMessage(e, t);
   } finally {
     loading.value = false;
   }

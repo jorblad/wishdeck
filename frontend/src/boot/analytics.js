@@ -5,6 +5,8 @@ import { usePublicSettingsStore } from 'stores/publicSettings';
 // (UMAMI_SRC + UMAMI_ID). Public settings are loaded by the publicSettings
 // boot, which runs before this one, so the values are available here.
 export default boot(() => {
+  // Links in password reset emails hold a secret, which must not reach analytics.
+  if (window.location.pathname === '/reset-password') return;
   const store = usePublicSettingsStore();
   const src = store.settings?.UMAMI_SRC;
   const id = store.settings?.UMAMI_ID;

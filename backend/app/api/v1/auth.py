@@ -9,7 +9,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_admin
-from app.core import admin_notice, login_throttle
+from app.core import admin_notice, login_throttle, password_reset
 from app.core.config import get_settings, effective_value
 from app.core.security import (
     cookie_props,
@@ -17,6 +17,7 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
+from app.core.settings_service import get_resolved_settings
 from app.db.session import get_session
 from app.models.core import AuthProvider, PushSubscription, User, UserRole
 from app.models.gift_exchange import GiftGroup, Person
@@ -29,6 +30,8 @@ from app.schemas import (
     NewUsersOut,
     NewUsersSeenRequest,
     OIDCLoginRequest,
+    PasswordResetConfirm,
+    PasswordResetRequest,
     RegisterRequest,
     TokenResponse,
     UpdateSelfRequest,
@@ -222,6 +225,47 @@ async def change_own_password(
     user.hashed_password = hash_password(payload.new_password)
     await session.flush()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/password-reset/request", status_code=status.HTTP_204_NO_CONTENT)
+async def request_password_reset(
+    payload: PasswordResetRequest,
+    background_tasks: BackgroundTasks,
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    """Email a link for choosing a new password. The answer never tells who has an account."""
+    app_settings = {s["key"]: s["value"] for s in await get_resolved_settings(session)}
+    if not password_reset.is_available(app_settings):
+        return
+    user = await _find_by_email(session, payload.email)
+    if not user or not user.is_active or user.auth_provider != AuthProvider.LOCAL:
+        return
+    if password_reset.may_send(user.id):
+        background_tasks.add_task(
+            password_reset.send_link, app_settings, user.email, password_reset.create_token(user)
+        )
+
+
+@router.post("/password-reset/confirm", status_code=status.HTTP_204_NO_CONTENT)
+async def confirm_password_reset(
+    payload: PasswordResetConfirm,
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    user_id = password_reset.claimed_user_id(payload.token)
+    user = await session.get(User, user_id) if user_id else None
+    if (
+        not user
+        or not user.is_active
+        or user.auth_provider != AuthProvider.LOCAL
+        or not password_reset.is_valid(payload.token, user)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired reset link"
+        )
+    _check_password(payload.new_password)
+    user.hashed_password = hash_password(payload.new_password)
+    await session.flush()
+    login_throttle.clear(user.email.lower())
 
 
 # --------------------------------------------------------------------------

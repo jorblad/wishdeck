@@ -19,7 +19,8 @@ page (stored in the database with environment variables as defaults).
 | `BASE_URL` | Public base URL | Used to build default OIDC redirect URIs. |
 | `ENABLE_REGISTRATION` | Allow local signup | `true`/`false`. First user is always admin. |
 | `REGISTRATION_NOTIFY_URL` | Push message to the admin when someone creates an account | Address of an [ntfy](https://ntfy.sh) topic, e.g. `https://ntfy.sh/<long-secret-name>`. Install the ntfy app and subscribe to the same topic. The message contains the person's name. Anyone who knows the topic can read it, so pick a name that is hard to guess. Empty = off. |
-| `RESEND_API_KEY` | Emails all admins through [Resend](https://resend.com) when someone creates an account | Create a key with sending access under [API keys](https://resend.com/api-keys). Empty = off. |
+| `NOTIFY_ADMINS_BY_EMAIL` | Email all admins when someone creates an account | `true` (default). Only does something when email is set up. |
+| `RESEND_API_KEY` | Sends email through [Resend](https://resend.com): new accounts to the admins, and password resets | Create a key with sending access under [API keys](https://resend.com/api-keys). Empty = off. Password reset also needs `BASE_URL` to be the site's address. |
 | `EMAIL_FROM` | Sender address | With Resend: an address on a [domain you verified](https://resend.com/domains), e.g. `WishDeck <wishdeck@example.com>`. If empty, emails only reach the address of your own Resend account. With a mail server: defaults to `SMTP_USERNAME`. |
 | `SMTP_HOST` | Mail server to use instead of Resend | Ignored when `RESEND_API_KEY` is set. |
 | `SMTP_PORT` | Mail server port | Default `587`. |

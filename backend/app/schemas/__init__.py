@@ -146,6 +146,15 @@ class ChangePasswordRequest(BaseModel):
     new_password: str
 
 
+class PasswordResetRequest(BaseModel):
+    email: str
+
+
+class PasswordResetConfirm(BaseModel):
+    token: str
+    new_password: str
+
+
 class UpdateUserRequest(BaseModel):
     email: Optional[str] = None
     username: Optional[str] = None
@@ -331,6 +340,8 @@ __all__ = [
     "LoginRequest",
     "RegisterRequest",
     "ChangePasswordRequest",
+    "PasswordResetRequest",
+    "PasswordResetConfirm",
     "UserOut",
     "AdminUserOut",
     "NewUsersOut",

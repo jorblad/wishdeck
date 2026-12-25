@@ -14,7 +14,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from jose import jwt
 from sqlalchemy import select
 
-from app.core import admin_notice, web_push
+from app.core import admin_notice, mailer, web_push
 from app.models.core import User
 from conftest import register_and_login
 
@@ -73,7 +73,7 @@ def mail_server(monkeypatch):
         def send_message(self, message):
             log.append(("send", message))
 
-    monkeypatch.setattr(admin_notice.smtplib, "SMTP", FakeSMTP)
+    monkeypatch.setattr(mailer.smtplib, "SMTP", FakeSMTP)
     return log
 
 
@@ -232,6 +232,12 @@ async def test_email_goes_to_every_active_admin(client, mail_server):
     body = message.get_content()
     assert "Anna Åberg (anna@example.com) created an account" in body
     assert "https://wish.example.com/users" in body
+
+    # It can be turned off, for those who only want email for password resets.
+    mail_server.clear()
+    await _set(client, NOTIFY_ADMINS_BY_EMAIL=False)
+    await _register(client, "bo@example.com", "Bo")
+    assert mail_server == []
 
     # A test only goes to the admin who asks for it.
     mail_server.clear()
