@@ -106,3 +106,23 @@ async def test_change_own_password(client):
 
     assert (await _login(client, "me@example.com")).status_code == 401
     assert (await _login(client, "me@example.com", "N3w-secret")).status_code == 200
+
+
+async def test_password_guessing_is_paused(client, monkeypatch):
+    from app.core import login_throttle
+
+    now = 1000.0
+    monkeypatch.setattr(login_throttle, "_failures", {})
+    monkeypatch.setattr(login_throttle.time, "monotonic", lambda: now)
+    await _register(client, "target@example.com")
+    await _register(client, "bystander@example.com")
+
+    for _ in range(login_throttle.MAX_FAILURES):
+        assert (await _login(client, "target@example.com", "guess")).status_code == 401
+    # Changing the case must not get around it, nor does the right password.
+    assert (await _login(client, "TARGET@example.com", "guess")).status_code == 429
+    assert (await _login(client, "target@example.com")).status_code == 429
+    assert (await _login(client, "bystander@example.com")).status_code == 200
+
+    now += login_throttle.WINDOW_SECONDS + 1
+    assert (await _login(client, "target@example.com")).status_code == 200

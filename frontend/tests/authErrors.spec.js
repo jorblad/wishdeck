@@ -9,6 +9,7 @@ const failed = (detail) => ({ response: { data: { detail } } });
 describe('authErrorMessage', () => {
   it.each([
     'Invalid credentials',
+    'Too many failed logins',
     'Account disabled',
     'Registration disabled',
     'Email already registered',

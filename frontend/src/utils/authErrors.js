@@ -2,6 +2,7 @@
 // translated texts.
 const MESSAGES = {
   'Invalid credentials': 'login.errors.invalidCredentials',
+  'Too many failed logins': 'login.errors.tooManyAttempts',
   'Account disabled': 'login.errors.accountDisabled',
   'Registration disabled': 'login.errors.registrationDisabled',
   'Email already registered': 'login.errors.emailTaken',

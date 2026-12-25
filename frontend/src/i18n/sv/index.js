@@ -73,6 +73,7 @@ export default {
     passwordHint: 'Lösenordet måste ha minst 8 tecken.',
     errors: {
       invalidCredentials: 'Fel e-post eller lösenord. Har du glömt lösenordet kan administratören ge dig ett nytt.',
+      tooManyAttempts: 'För många misslyckade försök. Vänta fem minuter och försök igen.',
       accountDisabled: 'Kontot är inaktiverat.',
       registrationDisabled: 'Det går inte att skapa nya konton just nu. Fråga administratören.',
       emailTaken: 'Det finns redan ett konto med den e-postadressen.',

@@ -73,6 +73,7 @@ export default {
     passwordHint: 'The password must be at least 8 characters.',
     errors: {
       invalidCredentials: 'Wrong email or password. If you have forgotten your password, ask the administrator for a new one.',
+      tooManyAttempts: 'Too many failed attempts. Wait five minutes and try again.',
       accountDisabled: 'This account is disabled.',
       registrationDisabled: 'New accounts cannot be created right now. Ask the administrator.',
       emailTaken: 'There is already an account with this email.',
