@@ -266,7 +266,7 @@
                 </q-menu>
               </q-btn>
               <q-btn
-                v-else-if="showClaims"
+                v-else-if="showClaims && (canClaim || item.status !== 'open')"
                 size="sm"
                 :color="item.status === 'open' ? 'primary' : 'grey'"
                 :label="item.status === 'open' ? t('wishlist.claim') : t('wishlist.status.' + item.status)"
@@ -419,6 +419,8 @@ const showClaims = computed(
     publicSettings.featureClaims &&
     !wishlist.value.is_recipient
 );
+
+const canClaim = computed(() => auth.isAuthenticated || publicSettings.featurePublicClaims);
 
 // Short labels on desktop/laptop widths; phones and tablets keep icon-only
 // buttons with tooltips so the header row stays compact.
@@ -700,7 +702,7 @@ async function load(attempt = 1) {
         : (await api.get(`/wishlists/public/${route.params.slug}`, { params })).data;
     // The server cannot recognise a visitor without an account; their token can.
     for (const item of data.items) {
-      if (!data.is_recipient && item.status !== 'open' && getClaimToken(item.id)) {
+      if (publicSettings.featureClaims && !data.is_recipient && item.status !== 'open' && getClaimToken(item.id)) {
         item.claimed_by_me = true;
       }
     }

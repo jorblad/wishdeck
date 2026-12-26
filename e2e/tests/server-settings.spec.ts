@@ -49,3 +49,36 @@ test('name, default visibility and items per page follow the settings', async ({
   await expect(items).toHaveCount(3);
   await expect(page.getByTestId('show-more')).toHaveCount(0);
 });
+
+test('claiming follows the settings for the whole server', async ({ page, browser }) => {
+  await signIn(page);
+  const list = await (
+    await page.request.post('/api/v1/wishlists', { data: { title: 'Claims off', visibility: 'unlisted' } })
+  ).json();
+  await page.request.post(`/api/v1/wishlists/${list.id}/items`, { data: { title: 'Scarf' } });
+  const claim = (p: Page) => p.getByRole('button', { name: 'Claim', exact: true });
+
+  // Without an account, when only people with an account may claim.
+  const visitor = await (await browser.newContext()).newPage();
+  await withSettings(visitor, { ALLOW_PUBLIC_CLAIMS: false });
+  await visitor.goto(`/wishlists/${list.slug}`);
+  await expect(visitor.getByText('Scarf')).toBeVisible();
+  await expect(claim(visitor)).toHaveCount(0);
+
+  const giver = await (await browser.newContext()).newPage();
+  await signIn(giver);
+  await giver.goto(`/wishlists/${list.slug}`);
+  await expect(claim(giver)).toBeVisible();
+  await withSettings(giver, { ALLOW_CLAIMS: false });
+  await giver.reload();
+  await expect(giver.getByText('Scarf')).toBeVisible();
+  await expect(claim(giver)).toHaveCount(0);
+  await expect(giver.getByLabel('Status')).toHaveCount(0);
+
+  // The owner is not asked about claims on the list either.
+  await withSettings(page, { ALLOW_CLAIMS: false });
+  await page.goto(`/wishlists/owner/${list.id}`);
+  await page.getByTestId('edit-wishlist').click();
+  await expect(page.getByRole('dialog').getByLabel('Title')).toBeVisible();
+  await expect(page.getByText('Allow others to claim items')).toHaveCount(0);
+});

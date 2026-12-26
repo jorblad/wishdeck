@@ -133,9 +133,9 @@ SETTING_DEFINITIONS: list[dict[str, Any]] = [
      "label": "Default locale", "help": "Fallback UI language (en | sv)."},
     # Auth
     {"key": "ENABLE_REGISTRATION", "type": "bool", "group": "auth", "public": True,
-     "label": "Allow registration", "help": "When off, nobody can create an account, not even through SSO. Admins can still add people under Users."},
+     "label": "Allow local registration", "help": "Let people create an account with a password. Does not affect SSO, which has its own switch."},
     {"key": "ALLOWED_EMAIL_DOMAINS", "type": "str", "group": "auth", "public": False,
-     "label": "Allowed email domains", "help": "Only let people with these email domains create an account, e.g. example.com, example.org. Leave empty to allow all."},
+     "label": "Allowed email domains", "help": "Only let people with these email domains create an account with a password, e.g. example.com, example.org. Leave empty to allow all. Does not affect SSO."},
     {"key": "OIDC_ENABLED", "type": "bool", "group": "auth", "public": False,
      "label": "Enable OIDC", "help": "Show SSO buttons on the login page."},
     {"key": "OIDC_ISSUER_URL", "type": "str", "group": "auth", "public": False,
@@ -149,7 +149,7 @@ SETTING_DEFINITIONS: list[dict[str, Any]] = [
     {"key": "OIDC_SCOPES", "type": "str", "group": "auth", "public": False,
      "label": "OIDC scopes", "help": "Space separated scopes."},
     {"key": "OIDC_AUTO_CREATE_USERS", "type": "bool", "group": "auth", "public": False,
-     "label": "Create accounts through SSO", "help": "Create an account the first time someone signs in with SSO. Only applies when registration is allowed."},
+     "label": "Create accounts through SSO", "help": "Create an account the first time someone signs in with SSO, also when local registration is off."},
     {"key": "OIDC_DEFAULT_ROLE", "type": "str", "group": "auth", "public": False,
      "label": "Role for new SSO accounts", "help": "user or admin. Admins can change everything, so user is almost always right."},
     # Email
@@ -174,7 +174,7 @@ SETTING_DEFINITIONS: list[dict[str, Any]] = [
      "label": "Push address for new accounts", "help": "ntfy topic that gets a message with the person's name when someone creates an account, e.g. https://ntfy.sh/a-long-secret-name. Leave empty to turn off."},
     # Features
     {"key": "ALLOW_CLAIMS", "type": "bool", "group": "features", "public": True,
-     "label": "Allow item claims", "help": "Global switch: when off, nobody can reserve items, even on lists that allow claims."},
+     "label": "Allow item claims", "help": "Global switch: when off, nobody can reserve items or see what is reserved, even on lists that allow claims. Existing claims are kept and come back when you turn it on again."},
     {"key": "ALLOW_PUBLIC_CLAIMS", "type": "bool", "group": "features", "public": True,
      "label": "Allow public claims", "help": "Let anonymous visitors reserve items (only applies when item claims are allowed)."},
     {"key": "DEFAULT_VISIBILITY", "type": "str", "group": "features", "public": True,

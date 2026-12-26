@@ -70,7 +70,7 @@ def _check_password(password: str) -> None:
 
 
 async def _check_may_register(session: AsyncSession, email: str) -> None:
-    """Every way for people to create their own account must pass this."""
+    """Rules for creating an account with a password. SSO has OIDC_AUTO_CREATE_USERS."""
     if not await effective_value("ENABLE_REGISTRATION", session):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Registration disabled")
     domains = {
@@ -402,7 +402,6 @@ async def oidc_callback(
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN, detail="Registration disabled"
                 )
-            await _check_may_register(session, email)
             email = _normalize_email(email)
             role = await effective_value("OIDC_DEFAULT_ROLE", session)
             base_username = email.split("@")[0]

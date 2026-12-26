@@ -70,7 +70,8 @@ values from `.env`, so those are locked on the Settings page. Variables that are
 not listed there, such as those for email, have no effect in `.env`. Change them on
 the Settings page, or add them to `docker-compose.yml`.
 
-To close registration once everyone has joined, turn off **Allow registration** on
+To stop people from creating accounts with a password once everyone has joined, turn
+off **Allow local registration** on
 the Settings page. With `docker-compose.yml`, set `ENABLE_REGISTRATION=false` in
 `.env` instead and run `docker compose -f docker-compose.yml up -d`.
 
@@ -90,13 +91,13 @@ Variables marked with * can only be set as environment variables.
 | `LOG_LEVEL` * | Backend log level | Default `INFO`. |
 | `BASE_URL` | Public base URL | Used for links in emails. Password reset by email needs it to be the site's real address. |
 | `APP_NAME` | Name shown in the header and the browser tab | Default `WishDeck`. |
-| `ENABLE_REGISTRATION` | Allow people to create an account | `true` (default). The first account created with a password becomes admin. When `false`, nobody can create an account, not even through SSO, but admins can still add people under **Users**. |
-| `ALLOWED_EMAIL_DOMAINS` | Restrict who can create an account | Comma-separated domains, e.g. `example.com, example.org`. Also applies to SSO, but not to people an admin adds. Empty = all. |
+| `ENABLE_REGISTRATION` | Allow people to create an account with a password | `true` (default). The first account created this way becomes admin. When `false`, admins can still add people under **Users**, and SSO still creates accounts (see `OIDC_AUTO_CREATE_USERS`). |
+| `ALLOWED_EMAIL_DOMAINS` | Restrict who can create an account with a password | Comma-separated domains, e.g. `example.com, example.org`. Does not apply to SSO or to people an admin adds. Empty = all. |
 | `DEFAULT_LOCALE` | Language | `en` (default) or `sv`. `docker-compose.yml` uses `sv` unless `.env` says otherwise. |
 | `DEFAULT_CURRENCY` | Currency when a link does not tell | Default `USD`. `docker-compose.yml` uses `SEK`. |
 | `DEFAULT_VISIBILITY` | Visibility that new wishlists start with | `private` (default), `unlisted` or `public`. |
 | `ITEMS_PER_PAGE` | Items a wishlist shows before **Show more** | Default `50`. |
-| `ALLOW_CLAIMS` | Let people claim items | `true` (default). When off, nobody can claim, whatever the list says. |
+| `ALLOW_CLAIMS` | Let people claim items | `true` (default). When off, nobody can claim or see claims, whatever the list says. Existing claims are kept and come back when it is turned on again. |
 | `ALLOW_PUBLIC_CLAIMS` | Let people without an account claim items | `true` (default). |
 | `ENABLE_GIFT_EXCHANGE` | Gift exchange module | `false` (default). `docker-compose.yml` turns it on. |
 | `REGISTRATION_NOTIFY_URL` | Push message to the admin when someone creates an account | Address of an [ntfy](https://ntfy.sh) topic, e.g. `https://ntfy.sh/<long-secret-name>`. Install the ntfy app and subscribe to the same topic. The message contains the person's name. Anyone who knows the topic can read it, so pick a name that is hard to guess. Empty = off. |
@@ -113,7 +114,7 @@ Variables marked with * can only be set as environment variables.
 | `OIDC_CLIENT_ID` | OIDC client/application ID | Registered in your IdP. |
 | `OIDC_CLIENT_SECRET` | OIDC client secret | Only needed for secret-based token exchange. |
 | `OIDC_SCOPES` | Requested scopes | Default `openid email profile`. |
-| `OIDC_AUTO_CREATE_USERS` | Create an account the first time someone signs in with SSO | `true` (default). Only applies when `ENABLE_REGISTRATION` is on. |
+| `OIDC_AUTO_CREATE_USERS` | Create an account the first time someone signs in with SSO | `true` (default), also when `ENABLE_REGISTRATION` is off. |
 | `OIDC_DEFAULT_ROLE` | Role for new SSO accounts | `user` (default) or `admin`. |
 | `UMAMI_SRC`, `UMAMI_ID` | [Umami](https://umami.is) analytics | Script address and website ID. Empty = off. |
 | `UMAMI_RECORDING_ENABLED` | Record sessions with Umami | `false` (default). |
@@ -147,8 +148,7 @@ truth. The frontend:
   session cookie.
 
 An account is created the first time someone signs in with SSO, unless
-`ENABLE_REGISTRATION` or `OIDC_AUTO_CREATE_USERS` is off or the email domain is not
-allowed. People who already have an account can always sign in: an account with the
+`OIDC_AUTO_CREATE_USERS` is off. People who already have an account can always sign in: an account with the
 same email is connected to SSO, and can then no longer be used with a password.
 Create the first (admin) account with a password before you turn on SSO.
 

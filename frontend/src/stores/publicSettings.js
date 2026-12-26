@@ -29,6 +29,10 @@ export const usePublicSettingsStore = defineStore('publicSettings', () => {
     () => String(settings.value?.ALLOW_CLAIMS) !== 'false',
   );
 
+  const featurePublicClaims = computed(
+    () => String(settings.value?.ALLOW_PUBLIC_CLAIMS) !== 'false',
+  );
+
   // Needs email and the site's address, so older or unconfigured servers don't have it.
   const passwordReset = computed(() => settings.value?.PASSWORD_RESET_AVAILABLE === true);
 
@@ -57,6 +61,7 @@ export const usePublicSettingsStore = defineStore('publicSettings', () => {
     itemsPerPage,
     featureGiftExchange,
     featureClaims,
+    featurePublicClaims,
     passwordReset,
   };
 });

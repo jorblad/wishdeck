@@ -35,6 +35,7 @@
           map-options
         />
         <q-toggle
+          v-if="publicSettings.featureClaims"
           v-model="form.allow_claims"
           :label="t('wishlist.allowClaims')"
           class="q-mt-sm"

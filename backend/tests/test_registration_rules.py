@@ -1,4 +1,4 @@
-"""Who can create an account: the same rules for passwords and SSO."""
+"""Who can create an account: with a password and through SSO."""
 from __future__ import annotations
 
 import httpx2
@@ -47,7 +47,7 @@ async def _emails(client):
     return {u["email"] for u in (await client.get("/api/v1/auth/users")).json()}
 
 
-async def test_registration_off_stops_every_new_account(client, sso):
+async def test_registration_off_stops_passwords_but_not_sso(client, sso):
     await register_and_login(client)
     await _set(client, ENABLE_REGISTRATION=False)
     assert (await client.get("/api/v1/settings/public")).json()["ENABLE_REGISTRATION"] is False
@@ -56,17 +56,9 @@ async def test_registration_off_stops_every_new_account(client, sso):
         "/api/v1/auth/register", json={"email": "x@example.com", "password": "S3cret!!"}
     )
     assert (r.status_code, r.json()["detail"]) == (403, "Registration disabled")
-    r = await _sso_login(client)
-    assert (r.status_code, r.json()["detail"]) == (403, "Registration disabled")
-    assert "access_token" not in r.cookies
     assert await _emails(client) == {"owner@example.com"}
-
-    # An admin can still add people, and they can sign in with SSO.
-    r = await client.post(
-        "/api/v1/auth/users", json={"email": "new@example.com", "password": "S3cret!!"}
-    )
-    assert r.status_code == 201
     assert (await _sso_login(client)).status_code == 200
+    assert (await client.get("/api/v1/auth/me")).json()["email"] == "new@example.com"
 
 
 async def test_only_allowed_email_domains(client, sso):
@@ -83,9 +75,7 @@ async def test_only_allowed_email_domains(client, sso):
     for email in ("c@example.com", "c@sub.family.example", "c@family.example@example.com"):
         r = await register(email)
         assert (r.status_code, r.json()["detail"]) == (403, "Email domain not allowed")
-    assert (await _sso_login(client)).status_code == 403
-    sso["email"] = "d@family.example"
-    assert (await _sso_login(client)).status_code == 200
+    assert (await _sso_login(client)).status_code == 200  # the provider decides who gets in
 
 
 async def test_sso_account_creation_can_be_turned_off_alone(client, sso):
