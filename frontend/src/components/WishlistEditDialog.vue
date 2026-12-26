@@ -75,6 +75,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
+import { usePublicSettingsStore } from 'stores/publicSettings';
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -84,6 +85,7 @@ const emit = defineEmits(['update:modelValue', 'saved']);
 
 const { t } = useI18n();
 const $q = useQuasar();
+const publicSettings = usePublicSettingsStore();
 
 const saving = ref(false);
 const form = reactive({
@@ -126,7 +128,7 @@ function resetForm() {
   form.id = null;
   form.title = '';
   form.description = '';
-  form.visibility = 'private';
+  form.visibility = publicSettings.defaultVisibility;
   form.allow_claims = true;
   form.person_id = null;
 }

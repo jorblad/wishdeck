@@ -4,6 +4,7 @@ const MESSAGES = {
   'Invalid credentials': 'login.errors.invalidCredentials',
   'Too many failed logins': 'login.errors.tooManyAttempts',
   'Account disabled': 'login.errors.accountDisabled',
+  'Email domain not allowed': 'login.errors.emailDomain',
   'Registration disabled': 'login.errors.registrationDisabled',
   'Email already registered': 'login.errors.emailTaken',
   'Username already in use': 'login.errors.usernameTaken',
@@ -11,6 +12,12 @@ const MESSAGES = {
   'Invalid or expired reset link': 'login.errors.resetLinkInvalid',
   'Current password is incorrect': 'login.errors.currentPasswordWrong',
 };
+
+/** The translated text for an error listed above, or null. */
+export function knownAuthError(error, t) {
+  const key = MESSAGES[error?.response?.data?.detail];
+  return key ? t(key) : null;
+}
 
 export function authErrorMessage(error, t) {
   const detail = error?.response?.data?.detail;

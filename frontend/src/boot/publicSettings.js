@@ -1,3 +1,4 @@
+import { watch } from 'vue';
 import { boot } from 'quasar/wrappers';
 import { usePublicSettingsStore } from 'stores/publicSettings';
 
@@ -6,4 +7,5 @@ import { usePublicSettingsStore } from 'stores/publicSettings';
 export default boot(async () => {
   const store = usePublicSettingsStore();
   await store.load();
+  watch(() => store.appName, (name) => { document.title = name; }, { immediate: true });
 });

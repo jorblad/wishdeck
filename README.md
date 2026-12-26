@@ -70,6 +70,10 @@ values from `.env`, so those are locked on the Settings page. Variables that are
 not listed there, such as those for email, have no effect in `.env`. Change them on
 the Settings page, or add them to `docker-compose.yml`.
 
+To close registration once everyone has joined, turn off **Allow registration** on
+the Settings page. With `docker-compose.yml`, set `ENABLE_REGISTRATION=false` in
+`.env` instead and run `docker compose -f docker-compose.yml up -d`.
+
 ### Backend
 
 Variables marked with * can only be set as environment variables.
@@ -85,10 +89,13 @@ Variables marked with * can only be set as environment variables.
 | `ENVIRONMENT` * | `production` (default) or `development` | |
 | `LOG_LEVEL` * | Backend log level | Default `INFO`. |
 | `BASE_URL` | Public base URL | Used for links in emails. Password reset by email needs it to be the site's real address. |
-| `ENABLE_REGISTRATION` | Allow people to create an account with a password | `true` (default). The first account created this way becomes admin. Does not stop new accounts through SSO. |
+| `APP_NAME` | Name shown in the header and the browser tab | Default `WishDeck`. |
+| `ENABLE_REGISTRATION` | Allow people to create an account | `true` (default). The first account created with a password becomes admin. When `false`, nobody can create an account, not even through SSO, but admins can still add people under **Users**. |
+| `ALLOWED_EMAIL_DOMAINS` | Restrict who can create an account | Comma-separated domains, e.g. `example.com, example.org`. Also applies to SSO, but not to people an admin adds. Empty = all. |
 | `DEFAULT_LOCALE` | Language | `en` (default) or `sv`. `docker-compose.yml` uses `sv` unless `.env` says otherwise. |
 | `DEFAULT_CURRENCY` | Currency when a link does not tell | Default `USD`. `docker-compose.yml` uses `SEK`. |
-| `DEFAULT_VISIBILITY`, `ITEMS_PER_PAGE` | Not used yet | New wishlists always start as private. |
+| `DEFAULT_VISIBILITY` | Visibility that new wishlists start with | `private` (default), `unlisted` or `public`. |
+| `ITEMS_PER_PAGE` | Items a wishlist shows before **Show more** | Default `50`. |
 | `ALLOW_CLAIMS` | Let people claim items | `true` (default). When off, nobody can claim, whatever the list says. |
 | `ALLOW_PUBLIC_CLAIMS` | Let people without an account claim items | `true` (default). |
 | `ENABLE_GIFT_EXCHANGE` | Gift exchange module | `false` (default). `docker-compose.yml` turns it on. |
@@ -106,6 +113,8 @@ Variables marked with * can only be set as environment variables.
 | `OIDC_CLIENT_ID` | OIDC client/application ID | Registered in your IdP. |
 | `OIDC_CLIENT_SECRET` | OIDC client secret | Only needed for secret-based token exchange. |
 | `OIDC_SCOPES` | Requested scopes | Default `openid email profile`. |
+| `OIDC_AUTO_CREATE_USERS` | Create an account the first time someone signs in with SSO | `true` (default). Only applies when `ENABLE_REGISTRATION` is on. |
+| `OIDC_DEFAULT_ROLE` | Role for new SSO accounts | `user` (default) or `admin`. |
 | `UMAMI_SRC`, `UMAMI_ID` | [Umami](https://umami.is) analytics | Script address and website ID. Empty = off. |
 | `UMAMI_RECORDING_ENABLED` | Record sessions with Umami | `false` (default). |
 
@@ -137,10 +146,11 @@ truth. The frontend:
 - Exchanges the returned `code` at `/api/v1/auth/oidc/callback` and stores the
   session cookie.
 
-An account is created the first time someone signs in with SSO, always with the
-`user` role. An existing account with the same email is connected to SSO instead,
-and can then no longer sign in with a password. Create the first (admin) account
-with a password before you turn on SSO.
+An account is created the first time someone signs in with SSO, unless
+`ENABLE_REGISTRATION` or `OIDC_AUTO_CREATE_USERS` is off or the email domain is not
+allowed. People who already have an account can always sign in: an account with the
+same email is connected to SSO, and can then no longer be used with a password.
+Create the first (admin) account with a password before you turn on SSO.
 
 ### Example: Microsoft Entra ID
 

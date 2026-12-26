@@ -88,8 +88,11 @@ async def create_wishlist(
     session: AsyncSession = Depends(get_session),
     user: User = Depends(get_current_user),
 ) -> Wishlist:
-    visibility = payload.visibility
-    if visibility not in [v.value for v in Visibility]:
+    allowed = [v.value for v in Visibility]
+    if payload.visibility is None:
+        default = await effective_value("DEFAULT_VISIBILITY", session)
+        payload.visibility = default if default in allowed else Visibility.PRIVATE.value
+    if payload.visibility not in allowed:
         raise HTTPException(status_code=422, detail="Invalid visibility")
     if payload.person_id is not None:
         await _prepare_person_link(session, payload.person_id, user)

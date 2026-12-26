@@ -1,0 +1,51 @@
+import { test, expect, type Page } from '@playwright/test';
+
+// The settings are shared by all tests, so change only what this page is told.
+async function withSettings(page: Page, values: Record<string, unknown>) {
+  await page.route('**/api/v1/settings/public', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), ...values } });
+  });
+}
+
+async function signIn(page: Page) {
+  const data = { email: `settings_${Date.now()}_${Math.random()}@example.com`, password: 'S3cret!!' };
+  await page.request.post('/api/v1/auth/register', { data });
+  await page.request.post('/api/v1/auth/login', { data: { username: data.email, password: data.password } });
+}
+
+test('nobody is invited to create an account when registration is off', async ({ page }) => {
+  await withSettings(page, { ENABLE_REGISTRATION: false });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Create an account' })).toHaveCount(0);
+  await page.goto('/login');
+  await expect(page.getByRole('button', { name: 'Login', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Create an account' })).toHaveCount(0);
+});
+
+test('name, default visibility and items per page follow the settings', async ({ page }) => {
+  await signIn(page);
+  await withSettings(page, { APP_NAME: 'Family wishes', DEFAULT_VISIBILITY: 'unlisted', ITEMS_PER_PAGE: 2 });
+  await page.goto('/');
+  await expect(page).toHaveTitle('Family wishes');
+  await expect(page.getByRole('link', { name: 'Family wishes' })).toBeVisible();
+
+  await page.getByTestId('new-wishlist').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Title').fill('Long list');
+  await expect(dialog.getByText('Unlisted')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(page).toHaveURL(/wishlists\/owner\//);
+
+  const id = page.url().split('/').pop();
+  for (const title of ['One', 'Two', 'Three']) {
+    await page.request.post(`/api/v1/wishlists/${id}/items`, { data: { title } });
+  }
+  await page.reload();
+  const items = page.getByText(/^(One|Two|Three)$/);
+  await expect(items).toHaveCount(2);
+  await page.getByTestId('show-more').click();
+  await expect(items).toHaveCount(3);
+  await expect(page.getByTestId('show-more')).toHaveCount(0);
+});

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { api } from 'boot/axios';
+import { pageSize } from 'src/utils/paging';
 
 // Holds the public (non-sensitive) server settings, including the
 // ENABLE_GIFT_EXCHANGE feature flag used to show/hide the module.
@@ -31,5 +32,31 @@ export const usePublicSettingsStore = defineStore('publicSettings', () => {
   // Needs email and the site's address, so older or unconfigured servers don't have it.
   const passwordReset = computed(() => settings.value?.PASSWORD_RESET_AVAILABLE === true);
 
-  return { settings, loaded, load, featureGiftExchange, featureClaims, passwordReset };
+  const appName = computed(() => settings.value?.APP_NAME || 'WishDeck');
+
+  // The server refuses new accounts anyway, so offer it unless it says no.
+  const registrationOpen = computed(
+    () => String(settings.value?.ENABLE_REGISTRATION) !== 'false',
+  );
+
+  const defaultVisibility = computed(() =>
+    ['private', 'unlisted', 'public'].includes(settings.value?.DEFAULT_VISIBILITY)
+      ? settings.value.DEFAULT_VISIBILITY
+      : 'private',
+  );
+
+  const itemsPerPage = computed(() => pageSize(settings.value?.ITEMS_PER_PAGE));
+
+  return {
+    settings,
+    loaded,
+    load,
+    appName,
+    registrationOpen,
+    defaultVisibility,
+    itemsPerPage,
+    featureGiftExchange,
+    featureClaims,
+    passwordReset,
+  };
 });
