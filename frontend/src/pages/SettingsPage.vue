@@ -106,6 +106,17 @@
                 :class="{ 'env-locked': s.is_env_overridden }"
               />
               <q-select
+                v-else-if="s.key === 'OIDC_DEFAULT_ROLE'"
+                v-model="form[s.key]"
+                :options="roleOptions"
+                dense
+                outlined
+                emit-value
+                map-options
+                :disable="isLocked(s, isAdmin)"
+                :class="{ 'env-locked': s.is_env_overridden }"
+              />
+              <q-select
                 v-else-if="s.key === 'SMTP_SECURITY'"
                 v-model="form[s.key]"
                 :options="smtpSecurityOptions"
@@ -154,6 +165,7 @@ import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
 import AdminNoticeCard from 'components/AdminNoticeCard.vue';
 import { useAuthStore } from 'stores/auth';
+import { usePublicSettingsStore } from 'stores/publicSettings';
 import {
   collectChanges,
   groupNames,
@@ -168,6 +180,7 @@ const { t } = useI18n();
 const $q = useQuasar();
 const router = useRouter();
 const auth = useAuthStore();
+const publicSettings = usePublicSettingsStore();
 
 const settings = ref([]);
 const form = reactive({});
@@ -193,6 +206,11 @@ const visibilityOptions = [
 const localeOptions = [
   { label: 'English', value: 'en' },
   { label: 'Svenska', value: 'sv' },
+];
+
+const roleOptions = [
+  { label: t('users.userRole'), value: 'user' },
+  { label: t('users.adminRole'), value: 'admin' },
 ];
 
 const smtpSecurityOptions = [
@@ -237,6 +255,7 @@ async function save() {
       form[s.key] = s.value;
       original.value[s.key] = s.value;
     }
+    await publicSettings.load(); // so that the rest of the app follows at once
     $q.notify({ type: 'positive', message: t('settings.saved') });
   } catch (e) {
     $q.notify({ type: 'negative', message: e.response?.data?.detail || t('common.error') });

@@ -63,6 +63,7 @@ class Settings(BaseSettings):
 
     # --- Local auth ------------------------------------------------------
     ENABLE_REGISTRATION: bool = True
+    ALLOWED_EMAIL_DOMAINS: Optional[str] = None  # comma-separated; empty = any
     REGISTRATION_NOTIFY_URL: Optional[str] = None  # ntfy topic, e.g. https://ntfy.sh/my-secret-topic
     NOTIFY_ADMINS_BY_EMAIL: bool = True
 
@@ -83,6 +84,8 @@ class Settings(BaseSettings):
     OIDC_NAME: str = "SSO"
     OIDC_SCOPES: str = "openid email profile"
     OIDC_REDIRECT_URI: Optional[str] = None
+    OIDC_AUTO_CREATE_USERS: bool = True
+    OIDC_DEFAULT_ROLE: str = "user"  # user | admin
 
     # --- Feature flags / product behaviour ------------------------------
     ALLOW_CLAIMS: bool = True
@@ -123,14 +126,16 @@ class Settings(BaseSettings):
 SETTING_DEFINITIONS: list[dict[str, Any]] = [
     # General
     {"key": "APP_NAME", "type": "str", "group": "general", "public": True,
-     "label": "Application name", "help": "Display name shown in the UI."},
+     "label": "Application name", "help": "Name shown at the top of the page and in the browser tab."},
     {"key": "BASE_URL", "type": "str", "group": "general", "public": True,
      "label": "Base URL", "help": "Public base URL used for links and OIDC callbacks."},
     {"key": "DEFAULT_LOCALE", "type": "str", "group": "general", "public": True,
      "label": "Default locale", "help": "Fallback UI language (en | sv)."},
     # Auth
-    {"key": "ENABLE_REGISTRATION", "type": "bool", "group": "auth", "public": False,
-     "label": "Allow local registration", "help": "Permit self-service account creation."},
+    {"key": "ENABLE_REGISTRATION", "type": "bool", "group": "auth", "public": True,
+     "label": "Allow local registration", "help": "Let people create an account with a password. Does not affect SSO, which has its own switch."},
+    {"key": "ALLOWED_EMAIL_DOMAINS", "type": "str", "group": "auth", "public": False,
+     "label": "Allowed email domains", "help": "Only let people with these email domains create an account with a password, e.g. example.com, example.org. Leave empty to allow all. Does not affect SSO."},
     {"key": "OIDC_ENABLED", "type": "bool", "group": "auth", "public": False,
      "label": "Enable OIDC", "help": "Show SSO buttons on the login page."},
     {"key": "OIDC_ISSUER_URL", "type": "str", "group": "auth", "public": False,
@@ -143,6 +148,10 @@ SETTING_DEFINITIONS: list[dict[str, Any]] = [
      "label": "OIDC provider label", "help": "Button label, e.g. 'Keycloak'."},
     {"key": "OIDC_SCOPES", "type": "str", "group": "auth", "public": False,
      "label": "OIDC scopes", "help": "Space separated scopes."},
+    {"key": "OIDC_AUTO_CREATE_USERS", "type": "bool", "group": "auth", "public": False,
+     "label": "Create accounts through SSO", "help": "Create an account the first time someone signs in with SSO, also when local registration is off."},
+    {"key": "OIDC_DEFAULT_ROLE", "type": "str", "group": "auth", "public": False,
+     "label": "Role for new SSO accounts", "help": "user or admin. Admins can change everything, so user is almost always right."},
     # Email
     {"key": "RESEND_API_KEY", "type": "str", "group": "email", "public": False,
      "label": "Resend API key", "help": "The easiest way to send email. Create a key with sending access at resend.com/api-keys. When email works and the base URL is your site's address, the login page also offers to reset a forgotten password."},
@@ -165,13 +174,13 @@ SETTING_DEFINITIONS: list[dict[str, Any]] = [
      "label": "Push address for new accounts", "help": "ntfy topic that gets a message with the person's name when someone creates an account, e.g. https://ntfy.sh/a-long-secret-name. Leave empty to turn off."},
     # Features
     {"key": "ALLOW_CLAIMS", "type": "bool", "group": "features", "public": True,
-     "label": "Allow item claims", "help": "Global switch: when off, nobody can reserve items, even on lists that allow claims."},
+     "label": "Allow item claims", "help": "Global switch: when off, nobody can reserve items or see what is reserved, even on lists that allow claims. Existing claims are kept and come back when you turn it on again."},
     {"key": "ALLOW_PUBLIC_CLAIMS", "type": "bool", "group": "features", "public": True,
      "label": "Allow public claims", "help": "Let anonymous visitors reserve items (only applies when item claims are allowed)."},
     {"key": "DEFAULT_VISIBILITY", "type": "str", "group": "features", "public": True,
-     "label": "Default visibility", "help": "private | unlisted | public"},
+     "label": "Default visibility", "help": "Visibility that new wishlists start with: private | unlisted | public"},
     {"key": "ITEMS_PER_PAGE", "type": "int", "group": "features", "public": True,
-     "label": "Items per page", "help": "Pagination page size."},
+     "label": "Items per page", "help": "How many items a wishlist shows before the Show more button."},
     {"key": "DEFAULT_CURRENCY", "type": "str", "group": "features", "public": True,
      "label": "Default currency", "help": "Fallback ISO currency code when none is detected while scraping (e.g. USD)."},
     {"key": "ENABLE_GIFT_EXCHANGE", "type": "bool", "group": "features", "public": True,

@@ -28,6 +28,7 @@ import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
+import { knownAuthError } from 'src/utils/authErrors';
 
 const { t } = useI18n();
 const $q = useQuasar();
@@ -79,7 +80,7 @@ onMounted(async () => {
     window.location.href = '/';
   } catch (e) {
     status.value = 'error';
-    message.value = e?.response?.data?.detail || t('login.oidcLoginFailed');
+    message.value = knownAuthError(e, t) || e?.response?.data?.detail || t('login.oidcLoginFailed');
   }
 });
 </script>

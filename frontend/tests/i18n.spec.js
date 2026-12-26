@@ -23,3 +23,10 @@ describe('navigation and login translations', () => {
     expect(sv.index.filter.all).toBe('Alla');
   });
 });
+
+describe('settings help', () => {
+  // vue-i18n reads "|" as a separator between plural forms and shows only one part.
+  it.each([['en', en], ['sv', sv]])('has no "|" in %s', (_, messages) => {
+    for (const text of Object.values(messages.settings.help)) expect(text).not.toContain('|');
+  });
+});

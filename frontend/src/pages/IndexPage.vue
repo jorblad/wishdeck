@@ -11,7 +11,7 @@
       <div class="q-mt-xs">{{ t('index.welcomeText') }}</div>
       <div class="q-mt-sm row q-gutter-sm">
         <q-btn color="white" text-color="primary" :label="t('login.signIn')" @click="router.push('/login')" />
-        <q-btn outline color="white" :label="t('login.createAnAccount')" @click="router.push('/login')" />
+        <q-btn v-if="publicSettings.registrationOpen" outline color="white" :label="t('login.createAnAccount')" @click="router.push('/login')" />
       </div>
     </q-banner>
 

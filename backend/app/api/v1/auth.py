@@ -69,6 +69,21 @@ def _check_password(password: str) -> None:
         )
 
 
+async def _check_may_register(session: AsyncSession, email: str) -> None:
+    """Rules for creating an account with a password. SSO has OIDC_AUTO_CREATE_USERS."""
+    if not await effective_value("ENABLE_REGISTRATION", session):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Registration disabled")
+    domains = {
+        d.strip().lower().removeprefix("@")
+        for d in (await effective_value("ALLOWED_EMAIL_DOMAINS", session) or "").split(",")
+        if d.strip()
+    }
+    if domains and email.rsplit("@", 1)[-1].strip().lower() not in domains:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Email domain not allowed"
+        )
+
+
 async def _find_by_email(session: AsyncSession, email: str) -> User | None:
     """Find a user by email, ignoring case.
 
@@ -132,9 +147,7 @@ async def register(
     background_tasks: BackgroundTasks,
     session: AsyncSession = Depends(get_session),
 ) -> User:
-    if not await effective_value("ENABLE_REGISTRATION", session):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Registration disabled")
-
+    await _check_may_register(session, payload.email)
     email = _normalize_email(payload.email)
     _check_password(payload.password)
     if await _find_by_email(session, email):
@@ -304,8 +317,8 @@ async def oidc_callback(
     client_id = await effective_value("OIDC_CLIENT_ID", session)
     client_secret = await effective_value("OIDC_CLIENT_SECRET", session)
     scopes = (await effective_value("OIDC_SCOPES", session)) or "openid email profile"
-    redirect_uri = payload.redirect_uri or await effective_value("OIDC_REDIRECT_URI", session) \
-        or f"{settings.BASE_URL}/api/v1/auth/oidc/callback"
+    redirect_uri = payload.redirect_uri or settings.OIDC_REDIRECT_URI \
+        or f"{settings.BASE_URL}/oidc/callback"
 
     discovery_url = f"{issuer.rstrip('/')}/.well-known/openid-configuration"
     try:
@@ -385,7 +398,12 @@ async def oidc_callback(
             existing.auth_provider = AuthProvider.OIDC
             user = existing
         else:
+            if not await effective_value("OIDC_AUTO_CREATE_USERS", session):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN, detail="Registration disabled"
+                )
             email = _normalize_email(email)
+            role = await effective_value("OIDC_DEFAULT_ROLE", session)
             base_username = email.split("@")[0]
             username = await _unique_username(session, base_username)
             user = User(
@@ -395,11 +413,14 @@ async def oidc_callback(
                 avatar_url=userinfo.get("picture"),
                 auth_provider=AuthProvider.OIDC,
                 oidc_subject=subject,
-                role=UserRole.USER,
+                role=UserRole.ADMIN if role == "admin" else UserRole.USER,
             )
             session.add(user)
             await _notify_admins(session, background_tasks, user)
         await session.flush()
+
+    if not user.is_active:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account disabled")
 
     jwt_token = create_access_token(user.id, {"role": user.role.value})
     _set_auth_cookie(response, jwt_token)

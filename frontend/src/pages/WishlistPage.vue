@@ -157,7 +157,7 @@
       </div>
 
       <q-expansion-item
-        v-for="cat in grouped"
+        v-for="cat in visibleGroups"
         :key="cat.name"
         :label="cat.name"
         icon="label"
@@ -266,7 +266,7 @@
                 </q-menu>
               </q-btn>
               <q-btn
-                v-else-if="showClaims"
+                v-else-if="showClaims && (canClaim || item.status !== 'open')"
                 size="sm"
                 :color="item.status === 'open' ? 'primary' : 'grey'"
                 :label="item.status === 'open' ? t('wishlist.claim') : t('wishlist.status.' + item.status)"
@@ -277,6 +277,15 @@
           </q-item>
         </q-list>
       </q-expansion-item>
+      <div v-if="hiddenCount" class="text-center q-mt-md">
+        <q-btn
+          outline
+          color="primary"
+          data-testid="show-more"
+          :label="t('wishlist.showMore', { count: hiddenCount })"
+          @click="pagesShown += 1"
+        />
+      </div>
     </template>
     <div v-else class="text-center">
       <div class="text-grey">{{ t(isPrivate ? 'wishlist.privateList' : 'wishlist.notFound') }}</div>
@@ -375,6 +384,7 @@ import { api } from 'boot/axios';
 import { useAuthStore } from 'stores/auth';
 import { usePublicSettingsStore } from 'stores/publicSettings';
 import { getClaimToken, removeClaimToken, saveClaimToken } from 'src/utils/claimTokens';
+import { firstItems } from 'src/utils/paging';
 import WishlistEditDialog from 'components/WishlistEditDialog.vue';
 import QuickAddDialog from 'components/QuickAddDialog.vue';
 import BulkImportDialog from 'components/BulkImportDialog.vue';
@@ -400,6 +410,7 @@ const showArchived = ref(false);
 const itemSortBy = ref('priority');
 const itemFilterCategory = ref(null);
 const itemFilterStatus = ref(null);
+const pagesShown = ref(1);
 
 // The person the list is for must not see what is reserved.
 const showClaims = computed(
@@ -408,6 +419,8 @@ const showClaims = computed(
     publicSettings.featureClaims &&
     !wishlist.value.is_recipient
 );
+
+const canClaim = computed(() => auth.isAuthenticated || publicSettings.featurePublicClaims);
 
 // Short labels on desktop/laptop widths; phones and tablets keep icon-only
 // buttons with tooltips so the header row stays compact.
@@ -571,6 +584,13 @@ const grouped = computed(() => {
   }
   return Object.values(map);
 });
+const visibleGroups = computed(() =>
+  firstItems(grouped.value, pagesShown.value * publicSettings.itemsPerPage)
+);
+const hiddenCount = computed(() => {
+  const count = (groups) => groups.reduce((sum, g) => sum + g.items.length, 0);
+  return count(grouped.value) - count(visibleGroups.value);
+});
 
 function claim(item) {
   if (auth.isAuthenticated) {
@@ -682,7 +702,7 @@ async function load(attempt = 1) {
         : (await api.get(`/wishlists/public/${route.params.slug}`, { params })).data;
     // The server cannot recognise a visitor without an account; their token can.
     for (const item of data.items) {
-      if (!data.is_recipient && item.status !== 'open' && getClaimToken(item.id)) {
+      if (publicSettings.featureClaims && !data.is_recipient && item.status !== 'open' && getClaimToken(item.id)) {
         item.claimed_by_me = true;
       }
     }

@@ -245,6 +245,8 @@ class WishlistBase(BaseModel):
 
 
 class WishlistCreate(WishlistBase):
+    # Left out = the DEFAULT_VISIBILITY setting.
+    visibility: Optional[str] = None
     # Link the new wishlist to a global Person (Gift Exchange).
     person_id: Optional[str] = None
 

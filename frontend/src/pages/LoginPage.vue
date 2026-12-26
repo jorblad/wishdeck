@@ -50,6 +50,7 @@
                 to="/reset-password"
               />
               <q-btn
+                v-if="publicSettings.registrationOpen"
                 flat
                 dense
                 :label="mode === 'login' ? t('login.createAnAccount') : t('login.haveAccount')"

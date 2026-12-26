@@ -12,6 +12,7 @@ describe('authErrorMessage', () => {
     'Too many failed logins',
     'Account disabled',
     'Registration disabled',
+    'Email domain not allowed',
     'Email already registered',
     'Username already in use',
     'Invalid email',

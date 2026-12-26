@@ -88,8 +88,11 @@ async def create_wishlist(
     session: AsyncSession = Depends(get_session),
     user: User = Depends(get_current_user),
 ) -> Wishlist:
-    visibility = payload.visibility
-    if visibility not in [v.value for v in Visibility]:
+    allowed = [v.value for v in Visibility]
+    if payload.visibility is None:
+        default = await effective_value("DEFAULT_VISIBILITY", session)
+        payload.visibility = default if default in allowed else Visibility.PRIVATE.value
+    if payload.visibility not in allowed:
         raise HTTPException(status_code=422, detail="Invalid visibility")
     if payload.person_id is not None:
         await _prepare_person_link(session, payload.person_id, user)
@@ -353,6 +356,11 @@ async def delete_item(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+async def _claims_enabled(session: AsyncSession) -> bool:
+    """The switch for the whole server. Turning it off hides claims but keeps them."""
+    return bool(await effective_value("ALLOW_CLAIMS", session))
+
+
 async def _can_see(session: AsyncSession, wl: Wishlist, user: Optional[User]) -> bool:
     """Whether the caller may open the list through its link."""
     return wl.visibility != Visibility.PRIVATE or (
@@ -380,7 +388,7 @@ async def _get_claimable_item(
     if not await _can_see(session, wl, user) or wl.archived or item.archived:
         raise HTTPException(status_code=404, detail="Not found")
 
-    allow_claims = await effective_value("ALLOW_CLAIMS", session)
+    allow_claims = await _claims_enabled(session)
     public_claims = await effective_value("ALLOW_PUBLIC_CLAIMS", session)
     if not (allow_claims and wl.allow_claims and (user is not None or public_claims)):
         raise HTTPException(status_code=403, detail="Claiming not allowed")
@@ -393,6 +401,8 @@ async def _get_own_claim(
     session: AsyncSession, item_id: str, user: Optional[User], claim_token: Optional[str]
 ) -> WishItem:
     """Load an item that the caller has claimed, or raise."""
+    if not await _claims_enabled(session):
+        raise HTTPException(status_code=403, detail="Claiming not allowed")
     item = (await session.execute(
         select(WishItem).where(WishItem.id == item_id)
     )).scalar_one_or_none()
@@ -526,22 +536,23 @@ async def _is_recipient(session: AsyncSession, wl: Wishlist, user: Optional[User
 async def _apply_claim_visibility(
     session: AsyncSession, wl: Wishlist, items: list[WishItem], user: Optional[User]
 ) -> None:
-    """Hide claims from the recipient, and claimer names from anonymous visitors.
+    """Hide claims from the recipient, or from all when they are off, and claimer names from anonymous visitors.
 
     ``set_committed_value`` keeps these changes out of the database.
     """
     wl.is_recipient = await _is_recipient(session, wl, user)
+    wl.claims_hidden = wl.is_recipient or not await _claims_enabled(session)
     abandoned = (
-        set() if user is None or wl.is_recipient else await _abandoned_claims(session, items)
+        set() if user is None or wl.claims_hidden else await _abandoned_claims(session, items)
     )
     for item in items:
         item.claim_abandoned = item.id in abandoned
         item.claimed_by_me = (
-            not wl.is_recipient and user is not None and item.claimed_by == user.id
+            not wl.claims_hidden and user is not None and item.claimed_by == user.id
         )
-        if wl.is_recipient:
+        if wl.claims_hidden:
             set_committed_value(item, "status", ClaimStatus.OPEN)
-        if wl.is_recipient or user is None:
+        if wl.claims_hidden or user is None:
             set_committed_value(item, "claimed_by_name", None)
 
 
@@ -549,7 +560,8 @@ def _hide_items(wl: Wishlist, include_archived: bool = False) -> None:
     """Leave out items that the viewer should not get.
 
     That is archived ones, unless asked for, and for the recipient also those they
-    have deleted. Other viewers keep seeing a deleted item as long as it is claimed.
+    have deleted. Other viewers keep seeing a deleted item as long as it is claimed
+    and claims are on.
 
     ``set_committed_value`` changes only what is serialized. A plain assignment
     counts as removing the items, and the ``delete-orphan`` cascade would then
@@ -557,7 +569,7 @@ def _hide_items(wl: Wishlist, include_archived: bool = False) -> None:
     """
     set_committed_value(wl, "items", [
         item for item in wl.items
-        if (not wl.is_recipient if item.removed else include_archived or not item.archived)
+        if (not wl.claims_hidden if item.removed else include_archived or not item.archived)
     ])
 
 

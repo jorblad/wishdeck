@@ -26,7 +26,7 @@ lives in `AGENTS.md`.
 ## Releases
 - `.github/workflows/release.yml` uses `googleapis/release-please-action`. It
   keeps a single "release PR" (`chore(main): release X.Y.Z`) on `main` and, when
-  merged, bumps `frontend/package.json` + `backend/app/core/config.py`, tags
+  merged, bumps `VERSION`, `frontend/package.json` + `backend/app/core/config.py`, tags
   `vX.Y.Z`, and creates the GitHub release (notes from Conventional Commits,
   Dependencies section included). The same workflow builds/pushes `backend` +
   `frontend` images to `ghcr.io` and attaches the browser-extension zip.
@@ -42,6 +42,7 @@ lives in `AGENTS.md`.
 - Model changes need a new Alembic migration in
   `backend/migrations/versions/` with correct `down_revision`.
 - Never edit a committed migration; add a new one.
+- Boolean columns: `server_default=sa.false()`, never the string `"false"`.
 
 ## Testing
 - Update existing tests when behavior changes; a change that breaks CI tests

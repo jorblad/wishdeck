@@ -15,7 +15,7 @@
         </q-btn>
         <q-toolbar-title>
           <router-link to="/" class="text-white" style="text-decoration: none; cursor: pointer">
-            WishDeck
+            {{ publicSettings.appName }}
           </router-link>
         </q-toolbar-title>
         <template v-if="$q.screen.gt.sm">
