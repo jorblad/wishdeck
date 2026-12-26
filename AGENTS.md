@@ -76,6 +76,8 @@ If you cannot run a check locally, say so and note it in the PR.
   `backend/migrations/versions/` with the correct `down_revision` (the latest
   revision id).
 - **Never edit an already-committed migration.** Add a new one instead.
+- Boolean columns need `server_default=sa.false()` (or `sa.true()`), never the
+  string `"false"`: SQLite stores that as text, which reads back as true.
 - `init_db()` only creates missing tables, so migrations are the source of truth
   for schema in deployed environments.
 
@@ -109,7 +111,8 @@ If you cannot run a check locally, say so and note it in the PR.
   and **maintains a single "release PR"** (`chore(main): release X.Y.Z`) that
   accumulates pending changes and regenerates the changelog.
 - To ship a release, **merge the release PR**. The action then bumps the version
-  in `frontend/package.json` and `backend/app/core/config.py` (`APP_VERSION`),
+  in `VERSION`, `frontend/package.json` and `backend/app/core/config.py`
+  (`APP_VERSION`), updates `frontend/CHANGELOG.md`,
   tags `vX.Y.Z`, and creates the GitHub release with categorized notes. The
   `build` job in the same workflow builds/pushes the `backend` + `frontend`
   images to `ghcr.io` and attaches the browser-extension zip to the release.

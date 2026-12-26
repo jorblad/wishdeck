@@ -37,7 +37,7 @@ Firefox support for Manifest V3 service-worker backgrounds is still limited. For
 
 ## Configure
 
-Open the extension options and set your WishDeck host URL. Defaults to `http://localhost:8080` for local development. Use `http://localhost:9000` when running the Vite dev server.
+Open the extension options and set your WishDeck host URL. Defaults to `http://localhost:8080` for local development. With the development setup in Docker, use `http://localhost:9080`. If you run the dev server directly with `quasar dev`, use `http://localhost:9000`.
 
 ## Icons
 

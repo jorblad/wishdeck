@@ -1,23 +1,97 @@
-# wishdeck
-Vibecoded wishlist system
+# WishDeck
+
+Vibecoded wishlist system for families and friends, to host yourself. It runs in
+the browser and can be installed as an app on phones and computers.
+
+## Features
+
+- **Wishlists** that are private, unlisted (anyone with the link) or public, with
+  categories, priorities, prices and archiving.
+- **Add items quickly:** fetch title, price and image from a link, import many
+  items at once, share from other apps on Android, or use the browser extension.
+- **Share the work:** give others access to view, edit or manage a list.
+- **Claims:** others can reserve an item or mark it as bought, with or without an
+  account. When signed in, the person the list is for does not see the claims.
+- **Gift exchange** (optional): draw who gives to whom. People in the same family
+  are never paired, and the organizer decides if members see the whole draw.
+- **Accounts:** email and password, single sign-on (OIDC), or both. Admins can be
+  notified when someone creates an account, and passwords can be reset by email.
+- English and Swedish, light and dark theme.
+
+## Run with Docker
+
+You need Docker with the Compose plugin.
+
+1. Get the code and create the settings file:
+
+   ```bash
+   git clone https://github.com/jorblad/wishdeck.git
+   cd wishdeck
+   cp .env.example .env
+   ```
+
+2. Edit `.env`. Set `SECRET_KEY` to a long random value (`openssl rand -hex 32`)
+   and `BASE_URL` to the address people will use.
+3. Start it:
+
+   ```bash
+   docker compose -f docker-compose.yml up -d --build
+   ```
+
+   Keep `-f docker-compose.yml`. Without it, Compose also reads
+   `docker-compose.override.yml` and starts the development setup.
+
+4. Open <http://localhost:8080> (change the port with `HTTP_PORT`) and create an
+   account. The first account becomes the admin.
+
+Put a reverse proxy with HTTPS in front of it for real use. The login cookie is
+only sent over HTTPS unless you set `COOKIE_SECURE=false`, and installing the app
+and browser notifications need HTTPS too.
+
+Everything is stored in an SQLite database in the `db-data` volume, so back that
+up. To use PostgreSQL instead, change `DATABASE_URL` in `docker-compose.yml`.
+Database migrations run when the backend starts, so upgrading only takes new code
+or images.
+
+Each release also publishes ready-made images for amd64 and arm64:
+`ghcr.io/jorblad/wishdeck/backend` and `ghcr.io/jorblad/wishdeck/frontend`, tagged
+with the version (such as `1.8.0`) and `latest`. The frontend image expects to
+reach the backend at `http://backend:8000`.
 
 ## Settings
 
-WishDeck is configured through environment variables. Backend settings are
-read on startup; most can also be overridden at runtime from the **Settings**
-page (stored in the database with environment variables as defaults).
+Admins can change most settings on the **Settings** page. The same settings can be
+given as environment variables, which are read when the backend starts. **An
+environment variable always wins:** the setting is then locked on the Settings
+page, even if the variable is empty.
+
+`docker-compose.yml` sets the variables listed in its `environment` section, with
+values from `.env`, so those are locked on the Settings page. Variables that are
+not listed there, such as those for email, have no effect in `.env`. Change them on
+the Settings page, or add them to `docker-compose.yml`.
 
 ### Backend
 
+Variables marked with * can only be set as environment variables.
+
 | Variable | Description | Notes |
 | --- | --- | --- |
-| `DATABASE_URL` | Full DB connection string | With cnpg, mount the cluster secret and set this to `secretKeyRef name=<cluster> key=uri`. Bare `postgresql://` is rewritten to the async `psycopg` driver automatically. |
-| `SECRET_KEY` | JWT signing key | **Required.** Use a long random value (e.g. `openssl rand -hex 32`). |
-| `ALGORITHM` | JWT algorithm | Default `HS256`. |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | Session lifetime | Default `2880` (48h). |
-| `CORS_ORIGINS` | Allowed CORS origins | Comma-separated. Empty in single-ingress deployments (same-origin cookie auth). |
-| `BASE_URL` | Public base URL | Used to build default OIDC redirect URIs. |
-| `ENABLE_REGISTRATION` | Allow local signup | `true`/`false`. First user is always admin. |
+| `DATABASE_URL` * | Full DB connection string | Default is an SQLite file, `./data/wishdeck.db`. With cnpg, mount the cluster secret and set this to `secretKeyRef name=<cluster> key=uri`. Bare `postgresql://` is rewritten to the async `psycopg` driver automatically. |
+| `SECRET_KEY` * | JWT signing key | **Required.** Use a long random value (e.g. `openssl rand -hex 32`). |
+| `JWT_ALGORITHM` * | JWT algorithm | Default `HS256`. |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` * | How long a login lasts without being used | Default `10080` (7 days). A login in use is renewed daily. |
+| `COOKIE_SECURE` * | Only send the login cookie over HTTPS | `true` (default). Set `false` only if the site runs without HTTPS. |
+| `CORS_ORIGINS` * | Allowed CORS origins | Comma-separated. Defaults to local development addresses. Not needed when the site and the API share one address, as with the bundled frontend. |
+| `ENVIRONMENT` * | `production` (default) or `development` | |
+| `LOG_LEVEL` * | Backend log level | Default `INFO`. |
+| `BASE_URL` | Public base URL | Used for links in emails. Password reset by email needs it to be the site's real address. |
+| `ENABLE_REGISTRATION` | Allow people to create an account with a password | `true` (default). The first account created this way becomes admin. Does not stop new accounts through SSO. |
+| `DEFAULT_LOCALE` | Language | `en` (default) or `sv`. `docker-compose.yml` uses `sv` unless `.env` says otherwise. |
+| `DEFAULT_CURRENCY` | Currency when a link does not tell | Default `USD`. `docker-compose.yml` uses `SEK`. |
+| `DEFAULT_VISIBILITY`, `ITEMS_PER_PAGE` | Not used yet | New wishlists always start as private. |
+| `ALLOW_CLAIMS` | Let people claim items | `true` (default). When off, nobody can claim, whatever the list says. |
+| `ALLOW_PUBLIC_CLAIMS` | Let people without an account claim items | `true` (default). |
+| `ENABLE_GIFT_EXCHANGE` | Gift exchange module | `false` (default). `docker-compose.yml` turns it on. |
 | `REGISTRATION_NOTIFY_URL` | Push message to the admin when someone creates an account | Address of an [ntfy](https://ntfy.sh) topic, e.g. `https://ntfy.sh/<long-secret-name>`. Install the ntfy app and subscribe to the same topic. The message contains the person's name. Anyone who knows the topic can read it, so pick a name that is hard to guess. Empty = off. |
 | `NOTIFY_ADMINS_BY_EMAIL` | Email all admins when someone creates an account | `true` (default). Only does something when email is set up. |
 | `RESEND_API_KEY` | Sends email through [Resend](https://resend.com): new accounts to the admins, and password resets | Create a key with sending access under [API keys](https://resend.com/api-keys). Empty = off. Password reset also needs `BASE_URL` to be the site's address. |
@@ -26,18 +100,31 @@ page (stored in the database with environment variables as defaults).
 | `SMTP_PORT` | Mail server port | Default `587`. |
 | `SMTP_SECURITY` | Mail server encryption | `starttls` (default), `tls` or `none`. |
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | Mail server login | Leave empty if the server needs no login. |
-| `ALLOWED_EMAIL_DOMAINS` | Restrict local signup | Comma-separated domains; empty = open. |
 | `OIDC_ENABLED` | Enable SSO login | `true`/`false`. |
 | `OIDC_NAME` | Button label for the SSO button | e.g. `Microsoft` or `Entra ID`. |
 | `OIDC_ISSUER_URL` | Provider Issuer (base URL) | e.g. `https://login.microsoftonline.com/<TENANT>/v2.0`. The discovery document is fetched from `<issuer>/.well-known/openid-configuration`. |
 | `OIDC_CLIENT_ID` | OIDC client/application ID | Registered in your IdP. |
 | `OIDC_CLIENT_SECRET` | OIDC client secret | Only needed for secret-based token exchange. |
 | `OIDC_SCOPES` | Requested scopes | Default `openid email profile`. |
-| `OIDC_REDIRECT_URI` | Explicit redirect URI | Usually left empty; defaults to `<BASE_URL>/api/v1/auth/oidc/callback`. |
-| `OIDC_AUTO_CREATE_USERS` | JIT-provision IdP users | `true` (default) auto-creates accounts on first login. |
-| `OIDC_DEFAULT_ROLE` | Role for new OIDC users | `user` (default) or `admin`. |
+| `UMAMI_SRC`, `UMAMI_ID` | [Umami](https://umami.is) analytics | Script address and website ID. Empty = off. |
+| `UMAMI_RECORDING_ENABLED` | Record sessions with Umami | `false` (default). |
 
-### Frontend (OIDC)
+### Notifications and email
+
+When someone creates an account, admins see a badge on **Users**. Under
+**Settings → Notifications to admins** they can also turn on:
+
+- **Browser notifications**, separately on each device. The site must use HTTPS. On
+  iPhone and iPad, first add WishDeck to the home screen and open it from there.
+- **Email**, through Resend or your own mail server.
+- **ntfy**, a push message to the ntfy app.
+
+**Send a test** tries everything that is turned on and shows what failed.
+
+When email is set up and `BASE_URL` is the site's address, the login page also
+offers **Forgot password?**. The link in the email works once, for one hour.
+
+### Single sign-on (OIDC)
 
 The frontend reads its OIDC configuration from `GET /api/v1/auth/oidc/config`
 at startup, so the **backend** `OIDC_*` variables are the single source of
@@ -49,6 +136,11 @@ truth. The frontend:
   This must be registered as a **reply URL** in your IdP.
 - Exchanges the returned `code` at `/api/v1/auth/oidc/callback` and stores the
   session cookie.
+
+An account is created the first time someone signs in with SSO, always with the
+`user` role. An existing account with the same email is connected to SSO instead,
+and can then no longer sign in with a password. Create the first (admin) account
+with a password before you turn on SSO.
 
 ### Example: Microsoft Entra ID
 
@@ -69,6 +161,8 @@ truth. The frontend:
 
 5. Restart the backend; the login page shows the SSO button.
 
+The same values can be filled in on the Settings page instead, without a restart.
+
 ## Mobile add-from-share
 
 WishDeck can receive links from other apps via the Web Share Target API.
@@ -78,7 +172,7 @@ WishDeck can receive links from other apps via the Web Share Target API.
 1. Install the PWA: open WishDeck in Chrome → **Add to Home screen**.
 2. In any app (e.g. Chrome, YouTube, Twitter), tap **Share** and choose **WishDeck**.
 3. WishDeck opens on the `/add` page with the URL and title pre-filled.
-4. Pick a wishlist and tap **Save**.
+4. Pick a wishlist and tap **Save item**.
 
 This requires a browser that supports the Web Share Target API (Chrome on Android
 and most Chromium-based Android browsers). It is not available on iOS Safari.
@@ -104,5 +198,29 @@ For desktop Chrome/Edge, see [`browser-extension/README.md`](browser-extension/R
 
 ## Local development
 
-Use the bundled `docker-compose.yml` (frontend + backend + Postgres). Copy
-`.env.example` if present and adjust `SECRET_KEY` and `DATABASE_URL`.
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+This also reads `docker-compose.override.yml`, which reloads the code when it
+changes:
+
+- <http://localhost:9080>: the site
+- <http://localhost:8000/docs>: the API and its documentation
+
+If your browser does not keep you signed in over plain HTTP, set
+`COOKIE_SECURE=false` in `.env`.
+
+Tests:
+
+```bash
+cd backend && pip install -r requirements.txt -r requirements-dev.txt && pytest -q
+cd frontend && npm install && npm test
+```
+
+The end-to-end tests in `e2e/` run with Playwright against the site on port 8080.
+See [`.github/workflows/ci.yml`](.github/workflows/ci.yml) for how CI starts it.
+
+See [`AGENTS.md`](AGENTS.md) for conventions on branches, commits, migrations and
+releases, and [`frontend/CHANGELOG.md`](frontend/CHANGELOG.md) for what has changed.
