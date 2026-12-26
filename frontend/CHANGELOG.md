@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/jorblad/wishdeck/compare/v1.8.0...v1.9.0) (2026-12-26)
+
+
+### ✨ Features
+
+* **settings:** turn off claims everywhere and make unused settings work ([#237](https://github.com/jorblad/wishdeck/issues/237)) ([30eb988](https://github.com/jorblad/wishdeck/commit/30eb98821e4ec40991922ad800f03239522458c9))
+
 ## [1.8.0](https://github.com/jorblad/wishdeck/compare/v1.7.0...v1.8.0) (2026-12-25)
 
 
