@@ -12,7 +12,7 @@ export default boot(({ router }) => {
     if (isExpiredLogin(error, auth.isAuthenticated)) {
       auth.user = null;
       // Pages show this text as the reason why saving failed.
-      error.response.data = { detail: i18n.global.t('login.sessionExpired') };
+      error.userMessage = i18n.global.t('login.sessionExpired');
       router.push({
         name: 'login',
         query: { redirect: router.currentRoute.value.fullPath, expired: '1' },

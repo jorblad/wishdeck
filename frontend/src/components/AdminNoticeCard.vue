@@ -49,6 +49,7 @@ import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
 import { disablePush, enablePush, pushState } from 'src/utils/push';
+import { errorMessage } from 'src/utils/errorMessage';
 
 // A test uses the saved settings, so it has to wait until changes are saved.
 defineProps({ unsaved: { type: Boolean, default: false } });
@@ -65,7 +66,7 @@ async function toggle(on) {
   try {
     await (on ? enablePush() : disablePush());
   } catch (e) {
-    $q.notify({ type: 'negative', message: e.response?.data?.detail || e.message || t('common.error') });
+    $q.notify({ type: 'negative', message: errorMessage(e, t) });
   } finally {
     state.value = await pushState();
     busy.value = false;
@@ -79,7 +80,7 @@ async function sendTest() {
     const { data } = await api.post('/notifications/test');
     results.value = Object.entries(data.results);
   } catch (e) {
-    $q.notify({ type: 'negative', message: e.response?.data?.detail || t('common.error') });
+    $q.notify({ type: 'negative', message: errorMessage(e, t) });
   } finally {
     testing.value = false;
   }

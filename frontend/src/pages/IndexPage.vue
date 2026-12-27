@@ -259,6 +259,7 @@ import { useAuthStore } from 'stores/auth';
 import { usePublicSettingsStore } from 'stores/publicSettings';
 import QuickAddDialog from 'components/QuickAddDialog.vue';
 import WishlistEditDialog from 'components/WishlistEditDialog.vue';
+import { errorMessage } from 'src/utils/errorMessage';
 
 const router = useRouter();
 const { t } = useI18n();
@@ -401,7 +402,7 @@ async function toggleArchive(wl) {
     wl.archived = !wl.archived;
     $q.notify({ type: 'positive', message: wl.archived ? t('index.listArchived') : t('index.listUnarchived') });
   } catch (e) {
-    $q.notify({ type: 'negative', message: e?.response?.data?.detail || t('common.error') });
+    $q.notify({ type: 'negative', message: errorMessage(e, t) });
   }
 }
 function removeWishlist(wl) {
@@ -416,7 +417,7 @@ function removeWishlist(wl) {
       wishlists.value = wishlists.value.filter((w) => w.id !== wl.id);
       $q.notify({ type: 'positive', message: t('index.listDeleted') });
     } catch (e) {
-      $q.notify({ type: 'negative', message: e?.response?.data?.detail || t('common.error') });
+      $q.notify({ type: 'negative', message: errorMessage(e, t) });
     }
   });
 }

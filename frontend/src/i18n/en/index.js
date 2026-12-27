@@ -126,6 +126,12 @@ export default {
     unknownOwner: 'WishDeck',
   },
   error: {
+    invalidLink: 'That is not a link to a web page.',
+    alreadyShared: 'This person already has access.',
+    shareWithOwner: 'This person owns the list.',
+    notAllowed: "You don't have permission to do this.",
+    gone: 'It could not be found. Someone may have removed it.',
+    ownAccount: "You can't do this to your own account.",
     notFound: '404 — Page not found',
     goHome: 'Go home',
     generic: 'Something went wrong',

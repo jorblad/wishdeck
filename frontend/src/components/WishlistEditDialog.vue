@@ -77,6 +77,7 @@ import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
 import { usePublicSettingsStore } from 'stores/publicSettings';
+import { errorMessage } from 'src/utils/errorMessage';
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -182,7 +183,7 @@ async function submit() {
   } catch (e) {
     $q.notify({
       type: 'negative',
-      message: e.response?.data?.detail || t('common.error'),
+      message: errorMessage(e, t),
     });
   } finally {
     saving.value = false;

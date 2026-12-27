@@ -126,6 +126,12 @@ export default {
     unknownOwner: 'WishDeck',
   },
   error: {
+    invalidLink: 'Det är inte en länk till en webbsida.',
+    alreadyShared: 'Personen har redan åtkomst.',
+    shareWithOwner: 'Personen äger listan.',
+    notAllowed: 'Du har inte behörighet att göra detta.',
+    gone: 'Det gick inte att hitta. Någon kan ha tagit bort det.',
+    ownAccount: 'Du kan inte göra detta med ditt eget konto.',
     notFound: '404 — Sidan hittades inte',
     goHome: 'Till startsidan',
     generic: 'Något gick fel',

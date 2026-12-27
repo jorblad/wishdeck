@@ -83,7 +83,7 @@ import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from 'boot/axios';
 import { Dialog, useQuasar } from 'quasar';
-import { personErrorMessage } from 'src/utils/personErrors';
+import { errorMessage } from 'src/utils/errorMessage';
 import FamilySelect from 'components/FamilySelect.vue';
 import UserLinkSelect from 'components/UserLinkSelect.vue';
 
@@ -133,7 +133,7 @@ async function save() {
       await api.post('/people', payload);
     }
   } catch (e) {
-    $q.notify({ type: 'negative', message: personErrorMessage(e, t) });
+    $q.notify({ type: 'negative', message: errorMessage(e, t) });
     return;
   }
   open.value = false;
@@ -149,7 +149,7 @@ function remove(p) {
     try {
       await api.delete(`/people/${p.id}`);
     } catch (e) {
-      $q.notify({ type: 'negative', message: personErrorMessage(e, t) });
+      $q.notify({ type: 'negative', message: errorMessage(e, t) });
     }
     await load();
   });

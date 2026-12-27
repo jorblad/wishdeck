@@ -118,6 +118,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
+import { errorMessage } from 'src/utils/errorMessage';
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -181,7 +182,7 @@ async function createCategory(name, done) {
   } catch (e) {
     $q.notify({
       type: 'negative',
-      message: e?.response?.data?.detail || t('item.categoryCreateFailed'),
+      message: errorMessage(e, t, 'item.categoryCreateFailed'),
     });
   }
 }
@@ -199,7 +200,7 @@ async function scrape() {
   } catch (e) {
     $q.notify({
       type: 'negative',
-      message: e?.response?.data?.detail || t('quickAdd.scrapeFailed'),
+      message: errorMessage(e, t, 'quickAdd.scrapeFailed'),
     });
   } finally {
     scraping.value = false;
@@ -226,7 +227,7 @@ async function submit() {
   } catch (e) {
     $q.notify({
       type: 'negative',
-      message: e?.response?.data?.detail || t('quickAdd.addFailed'),
+      message: errorMessage(e, t, 'quickAdd.addFailed'),
     });
   } finally {
     saving.value = false;

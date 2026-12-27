@@ -107,6 +107,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
+import { errorMessage } from 'src/utils/errorMessage';
 
 const route = useRoute();
 const router = useRouter();
@@ -179,7 +180,7 @@ async function scrape() {
   } catch (e) {
     $q.notify({
       type: 'negative',
-      message: e?.response?.data?.detail || t('addFromExtension.scrapeFailed'),
+      message: errorMessage(e, t, 'addFromExtension.scrapeFailed'),
     });
   } finally {
     scraping.value = false;
@@ -254,7 +255,7 @@ async function submit() {
   } catch (e) {
     $q.notify({
       type: 'negative',
-      message: e?.response?.data?.detail || t('addFromExtension.saveFailed'),
+      message: errorMessage(e, t, 'addFromExtension.saveFailed'),
     });
   } finally {
     saving.value = false;

@@ -111,6 +111,7 @@ import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
 import { useAuthStore } from 'stores/auth';
 import { useNewUsersStore } from 'stores/newUsers';
+import { errorMessage } from 'src/utils/errorMessage';
 
 const { t } = useI18n();
 const $q = useQuasar();
@@ -144,7 +145,7 @@ async function load() {
     users.value = data;
     newUsers.markSeen(data.filter((u) => u.is_new).map((u) => u.id));
   } catch (e) {
-    $q.notify({ type: 'negative', message: e.response?.data?.detail || t('common.error') });
+    $q.notify({ type: 'negative', message: errorMessage(e, t) });
   } finally {
     loading.value = false;
   }
@@ -191,7 +192,7 @@ async function save() {
     $q.notify({ type: 'positive', message: t('users.saved') });
     await load();
   } catch (e) {
-    $q.notify({ type: 'negative', message: e.response?.data?.detail || t('common.error') });
+    $q.notify({ type: 'negative', message: errorMessage(e, t) });
   } finally {
     saving.value = false;
   }
@@ -202,7 +203,7 @@ async function setActive(row, value) {
     await api.put(`/auth/users/${row.id}`, { is_active: value });
     row.is_active = value;
   } catch (e) {
-    $q.notify({ type: 'negative', message: e.response?.data?.detail || t('common.error') });
+    $q.notify({ type: 'negative', message: errorMessage(e, t) });
   }
 }
 
@@ -218,7 +219,7 @@ async function remove(row) {
       $q.notify({ type: 'positive', message: t('users.deleted') });
       await load();
     } catch (e) {
-      $q.notify({ type: 'negative', message: e.response?.data?.detail || t('common.error') });
+      $q.notify({ type: 'negative', message: errorMessage(e, t) });
     }
   });
 }

@@ -390,6 +390,7 @@ import QuickAddDialog from 'components/QuickAddDialog.vue';
 import BulkImportDialog from 'components/BulkImportDialog.vue';
 import ItemInfoDialog from 'components/ItemInfoDialog.vue';
 import CollaboratorsDialog from 'components/CollaboratorsDialog.vue';
+import { errorMessage } from 'src/utils/errorMessage';
 
 const route = useRoute();
 const router = useRouter();
@@ -468,7 +469,7 @@ async function toggleArchive() {
     wishlist.value.archived = !wishlist.value.archived;
     $q.notify({ type: 'positive', message: wishlist.value.archived ? t('index.listArchived') : t('index.listUnarchived') });
   } catch (e) {
-    $q.notify({ type: 'negative', message: e?.response?.data?.detail || t('common.error') });
+    $q.notify({ type: 'negative', message: errorMessage(e, t) });
   }
 }
 
@@ -484,7 +485,7 @@ function removeWishlist() {
       $q.notify({ type: 'positive', message: t('index.listDeleted') });
       router.push('/');
     } catch (e) {
-      $q.notify({ type: 'negative', message: e?.response?.data?.detail || t('common.error') });
+      $q.notify({ type: 'negative', message: errorMessage(e, t) });
     }
   });
 }
@@ -662,7 +663,7 @@ async function deleteItem(item) {
     } catch (e) {
       $q.notify({
         type: 'negative',
-        message: e?.response?.data?.detail || t('item.deleteFailed'),
+        message: errorMessage(e, t, 'item.deleteFailed'),
       });
     }
   });
@@ -716,7 +717,7 @@ async function load(attempt = 1) {
     }
     $q.notify({
       type: 'negative',
-      message: e?.response?.data?.detail || t('wishlist.loadFailed'),
+      message: errorMessage(e, t, 'wishlist.loadFailed'),
     });
     // Retry once after a short delay to handle transient races (e.g. service
     // worker or DB replication lag right after creation).
