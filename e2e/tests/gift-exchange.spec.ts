@@ -21,18 +21,17 @@ test.describe('Gift exchange', () => {
     const groupName = page.getByLabel('Group name');
     await expect(groupName).toBeVisible();
     await groupName.fill('Family 2026');
-    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
 
     await expect(page.getByText('Family 2026')).toBeVisible();
-    await page.getByText('Family 2026').click();
 
     // Group detail shows the member manager.
-    await expect(page.getByText('Participants')).toBeVisible();
+    await expect(page.getByText('Participants', { exact: true })).toBeVisible();
 
     // Add people across two families (A and B). Two per family keeps the draw
     // solvable: with 2 in A and 1 in B, every A can only give to the single B,
     // so no valid derangement exists.
-    const addBtn = page.getByRole('button', { name: 'Add member' });
+    const addBtn = page.getByRole('button', { name: 'Add participant' });
     const people = [
       { name: 'Alice', family: 'A' },
       { name: 'Bob', family: 'A' },
@@ -110,7 +109,7 @@ test.describe('Gift exchange', () => {
 
     // The organizer turns the setting on.
     await page.goto(`/gift-exchange/${group.id}`);
-    const toggle = page.getByRole('switch', { name: 'Members can see all assignments' });
+    const toggle = page.getByRole('switch', { name: 'Participants can see all assignments' });
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-checked', 'true');

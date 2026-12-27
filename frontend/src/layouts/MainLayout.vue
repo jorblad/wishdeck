@@ -24,6 +24,7 @@
             round
             dense
             :icon="darkIcon"
+            :aria-label="$t('theme.toggle')"
             @click="cycleDark"
           >
             <q-tooltip>{{ $t('theme.toggle') }}</q-tooltip>

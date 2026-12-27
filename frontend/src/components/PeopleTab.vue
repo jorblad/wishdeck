@@ -24,13 +24,14 @@
         </q-item-section>
         <q-item-section side>
           <div v-if="p.can_edit" class="row q-gutter-xs">
-            <q-btn dense flat round icon="edit" @click="openEdit(p)" />
+            <q-btn dense flat round icon="edit" :aria-label="t('giftExchange.editPerson')" @click="openEdit(p)" />
             <q-btn
               dense
               flat
               round
               icon="delete"
               color="negative"
+              :aria-label="t('giftExchange.deletePerson')"
               @click="remove(p)"
             />
           </div>
@@ -46,7 +47,7 @@
     </q-banner>
 
     <q-dialog v-model="open">
-      <q-card style="min-width: 320px">
+      <q-card style="width: 400px; max-width: 92vw">
         <q-card-section>
           <div class="text-h6">
             {{ editing ? t('giftExchange.editPerson') : t('giftExchange.addPerson') }}

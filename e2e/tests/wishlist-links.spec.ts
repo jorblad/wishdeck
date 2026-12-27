@@ -53,12 +53,11 @@ test('gift exchange: link a wishlist to a person and reach it from the draw', as
   await expect(page.locator('.text-h5', { hasText: 'Gift Exchange' })).toBeVisible();
   await page.getByRole('button', { name: 'New group' }).click();
   await page.getByLabel('Group name').fill('Link Group');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await page.getByText('Link Group').click();
-  await expect(page.getByText('Participants')).toBeVisible();
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(page.getByText('Participants', { exact: true })).toBeVisible();
 
   for (const name of ['Alice', 'Bob']) {
-    await page.getByRole('button', { name: 'Add member' }).click();
+    await page.getByRole('button', { name: 'Add participant' }).click();
     await page.getByLabel('New person name').fill(name);
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText(name)).toBeVisible();

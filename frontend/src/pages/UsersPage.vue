@@ -1,6 +1,6 @@
 <template>
   <q-page class="q-pa-md">
-    <div class="row items-center q-mb-md">
+    <div class="row items-center q-gutter-y-sm q-mb-md">
       <div class="text-h5">{{ t('users.title') }}</div>
       <q-space />
       <q-btn
@@ -29,8 +29,14 @@
       <template #body-cell-role="props">
         <q-td :props="props">
           <q-chip :color="props.value === 'admin' ? 'deep-purple' : 'grey'" text-color="white" dense>
-            {{ props.value }}
+            {{ props.value === 'admin' ? t('users.adminRole') : t('users.userRole') }}
           </q-chip>
+        </q-td>
+      </template>
+
+      <template #body-cell-auth_provider="props">
+        <q-td :props="props">
+          {{ props.value === 'local' ? t('users.withPassword') : t('login.sso') }}
         </q-td>
       </template>
 
@@ -40,6 +46,7 @@
             :model-value="props.value"
             checked-icon="check"
             color="positive"
+            :aria-label="t('users.active')"
             @update:model-value="(v) => setActive(props.row, v)"
           />
         </q-td>
@@ -47,7 +54,7 @@
 
       <template #body-cell-actions="props">
         <q-td :props="props">
-          <q-btn dense flat round icon="edit" @click="openEdit(props.row)">
+          <q-btn dense flat round icon="edit" :aria-label="t('common.edit')" @click="openEdit(props.row)">
             <q-tooltip>{{ t('common.edit') }}</q-tooltip>
           </q-btn>
           <q-btn
@@ -56,6 +63,7 @@
             round
             icon="delete"
             color="negative"
+            :aria-label="t('users.delete')"
             :disable="props.row.id === auth.user?.id"
             @click="remove(props.row)"
           >

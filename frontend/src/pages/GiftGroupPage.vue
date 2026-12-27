@@ -9,8 +9,7 @@
         :aria-label="t('common.back')"
         @click="goBack"
       />
-      <div class="text-h5" v-if="group">{{ group.name }}</div>
-      <q-space />
+      <div class="text-h5 col" v-if="group">{{ group.name }}</div>
       <q-btn
         v-if="isOwner && group"
         flat
@@ -37,13 +36,14 @@
           </q-item-section>
           <q-item-section side>
             <div class="row q-gutter-xs">
-              <q-btn v-if="p.can_edit" dense flat round icon="edit" @click="openEditPerson(p)" />
+              <q-btn v-if="p.can_edit" dense flat round icon="edit" :aria-label="t('giftExchange.editPerson')" @click="openEditPerson(p)" />
               <q-btn
                 dense
                 flat
                 round
-                icon="delete"
+                icon="person_remove"
                 color="negative"
+                :aria-label="t('giftExchange.removeParticipant')"
                 @click="removeMember(p)"
               />
             </div>
@@ -51,7 +51,7 @@
         </q-item>
       </q-list>
 
-      <div class="q-mt-sm">
+      <div class="row q-gutter-sm q-mt-xs">
         <q-btn
           color="primary"
           icon="add"
@@ -59,7 +59,6 @@
           @click="openAdd"
         />
         <q-btn
-          class="q-ml-sm"
           color="secondary"
           icon="casino"
           :label="t('giftExchange.runDraw')"
@@ -192,7 +191,7 @@
 
     <!-- Add member dialog -->
     <q-dialog v-model="addOpen">
-      <q-card style="min-width: 320px">
+      <q-card style="width: 400px; max-width: 92vw">
         <q-card-section>
           <div class="text-h6">{{ t('giftExchange.addMember') }}</div>
         </q-card-section>
@@ -235,7 +234,7 @@
 
     <!-- Edit person dialog -->
     <q-dialog v-model="editOpen">
-      <q-card style="min-width: 320px">
+      <q-card style="width: 400px; max-width: 92vw">
         <q-card-section>
           <div class="text-h6">{{ t('giftExchange.editPerson') }}</div>
         </q-card-section>
@@ -281,7 +280,7 @@
 
     <!-- Previous-year gifts dialog -->
     <q-dialog v-model="historyOpen">
-      <q-card style="min-width: 360px">
+      <q-card style="width: 460px; max-width: 92vw">
         <q-card-section>
           <div class="text-h6">{{ t('giftExchange.editHistory') }}</div>
         </q-card-section>

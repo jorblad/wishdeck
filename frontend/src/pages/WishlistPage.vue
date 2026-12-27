@@ -179,8 +179,8 @@
                 {{ t('wishlist.removedItem') }}
               </q-item-label>
               <q-item-label v-if="item.price != null || item.quantity != null" caption>
-                {{ item.price != null ? item.price + ' ' + (item.currency || '') : '' }}
-                <span v-if="item.quantity != null" class="q-ml-xs">×{{ item.quantity }}</span>
+                <span v-if="item.price != null" class="q-mr-sm">{{ formatPrice(item.price, item.currency, locale) }}</span>
+                <span v-if="item.quantity != null">×{{ item.quantity }}</span>
               </q-item-label>
               <q-item-label v-if="showClaims && item.claimed_by_name && !item.claimed_by_me" caption>
                 {{ t('wishlist.claimedBy', { name: item.claimed_by_name }) }}
@@ -215,6 +215,7 @@
                   round
                   icon="delete"
                   color="negative"
+                  :aria-label="t('item.delete')"
                   @click.stop="deleteItem(item)"
                 >
                   <q-tooltip>{{ t('item.delete') }}</q-tooltip>
@@ -385,6 +386,7 @@ import { useAuthStore } from 'stores/auth';
 import { usePublicSettingsStore } from 'stores/publicSettings';
 import { getClaimToken, removeClaimToken, saveClaimToken } from 'src/utils/claimTokens';
 import { firstItems } from 'src/utils/paging';
+import { formatPrice } from 'src/utils/price';
 import WishlistEditDialog from 'components/WishlistEditDialog.vue';
 import QuickAddDialog from 'components/QuickAddDialog.vue';
 import BulkImportDialog from 'components/BulkImportDialog.vue';
@@ -393,7 +395,7 @@ import CollaboratorsDialog from 'components/CollaboratorsDialog.vue';
 
 const route = useRoute();
 const router = useRouter();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const $q = useQuasar();
 const auth = useAuthStore();
 const publicSettings = usePublicSettingsStore();

@@ -47,7 +47,7 @@
 
       <q-card flat bordered>
         <q-list separator>
-          <q-item v-for="s in settingsByGroup(settings, group)" :key="s.key">
+          <q-item v-for="s in settingsByGroup(settings, group)" :key="s.key" :class="{ column: $q.screen.lt.sm }">
             <q-item-section>
               <div class="row items-center q-gutter-xs">
                 <span class="text-body2 text-weight-medium">{{ t('settings.labels.' + s.key, s.label) }}</span>
@@ -63,7 +63,11 @@
               <div v-if="s.help" class="text-caption text-grey-7">{{ t('settings.help.' + s.key, s.help) }}</div>
             </q-item-section>
 
-            <q-item-section side style="min-width: 280px">
+            <q-item-section
+              :side="!$q.screen.lt.sm"
+              :class="{ 'q-mt-sm': $q.screen.lt.sm }"
+              :style="$q.screen.lt.sm ? 'margin-left: 0' : 'min-width: 280px'"
+            >
               <!-- Boolean -->
               <q-toggle
                 v-if="s.type === 'bool'"

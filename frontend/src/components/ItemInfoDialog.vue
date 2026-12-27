@@ -61,7 +61,7 @@
             </div>
           </div>
           <div class="row q-col-gutter-sm q-mb-sm">
-            <div class="col-6">
+            <div class="col-12">
               <q-select
                 v-model="form.category_id"
                 :options="categoryOptions"
@@ -78,10 +78,10 @@
                 @new-value="createCategory"
               />
             </div>
-            <div class="col-3">
+            <div class="col-6">
               <q-input v-model.number="form.priority" :label="t('item.priority')" type="number" dense outlined />
             </div>
-            <div class="col-3">
+            <div class="col-6">
               <q-input
                 v-model.number="form.quantity"
                 :label="t('item.quantity')"
@@ -99,7 +99,7 @@
           <div class="text-h6 q-mb-xs">{{ item.title }}</div>
           <div v-if="item.description" class="text-body2 q-mb-sm">{{ item.description }}</div>
           <div v-if="item.price != null" class="text-subtitle1 q-mb-sm">
-            {{ item.price }} {{ item.currency || '' }}
+            {{ formatPrice(item.price, item.currency, locale) }}
           </div>
           <div v-if="item.quantity != null" class="text-caption q-mb-sm">
             {{ t('item.quantityLabel') }}: {{ item.quantity }}
@@ -160,6 +160,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { formatPrice } from 'src/utils/price';
 import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
 
@@ -173,7 +174,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['update:modelValue', 'saved', 'deleted', 'archived', 'category-created']);
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const $q = useQuasar();
 
 const saving = ref(false);

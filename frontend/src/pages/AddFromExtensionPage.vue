@@ -79,13 +79,14 @@
           </div>
         </div>
 
+        <div class="row q-gutter-sm">
         <q-btn
-          color="secondary"
+          outline
+          color="primary"
           icon="auto_awesome"
           :label="t('addFromExtension.scrape')"
           :loading="scraping"
           :disable="!form.url"
-          class="q-mr-sm"
           @click="scrape"
         />
         <q-btn
@@ -96,6 +97,7 @@
           :disable="!wishlistId || !form.title"
           @click="submit"
         />
+        </div>
       </q-card-section>
     </q-card>
   </q-page>
@@ -155,9 +157,9 @@ onMounted(async () => {
 
   try {
     const { data } = await api.get('/wishlists');
-    wishlists.value = data;
-    if (data.length === 1) {
-      wishlistId.value = data[0].id;
+    wishlists.value = data.filter((w) => w.can_edit);
+    if (wishlists.value.length === 1) {
+      wishlistId.value = wishlists.value[0].id;
     }
   } catch (e) {
     $q.notify({ type: 'negative', message: t('addFromExtension.loadWishlistsFailed') });

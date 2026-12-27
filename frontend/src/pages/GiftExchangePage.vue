@@ -35,9 +35,9 @@
                 {{ t('giftExchange.participantView') }}
               </q-item-label>
             </q-item-section>
-            <q-item-section side>
+            <q-item-section v-if="isOwner(g)" side>
               <q-item-label caption>
-                {{ g.members.length }} · {{ t('giftExchange.participants') }}
+                {{ t('giftExchange.participantCount', g.members.length) }}
               </q-item-label>
             </q-item-section>
           </q-item>
@@ -56,7 +56,7 @@
     </q-tab-panels>
 
     <q-dialog v-model="createOpen">
-      <q-card style="min-width: 320px">
+      <q-card style="width: 400px; max-width: 92vw">
         <q-card-section>
           <div class="text-h6">{{ t('giftExchange.createGroup') }}</div>
         </q-card-section>
@@ -72,7 +72,7 @@
         </q-card-section>
         <q-card-actions align="right">
           <q-btn flat :label="t('common.cancel')" @click="createOpen = false" />
-          <q-btn color="primary" :label="t('common.save')" @click="create" />
+          <q-btn color="primary" :label="t('giftExchange.create')" :disable="!newName.trim()" @click="create" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -83,11 +83,13 @@
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
 import { useAuthStore } from 'stores/auth';
 import PeopleTab from 'components/PeopleTab.vue';
 
 const { t } = useI18n();
+const $q = useQuasar();
 const router = useRouter();
 const auth = useAuthStore();
 
@@ -114,10 +116,14 @@ async function load() {
 async function create() {
   const name = newName.value.trim();
   if (!name) return;
-  await api.post('/gift-exchange/groups', { name });
-  newName.value = '';
-  createOpen.value = false;
-  await load();
+  try {
+    const { data } = await api.post('/gift-exchange/groups', { name });
+    newName.value = '';
+    createOpen.value = false;
+    open(data.id); // the next step is to add people there
+  } catch {
+    $q.notify({ type: 'negative', message: t('common.error') });
+  }
 }
 
 function open(id) {
