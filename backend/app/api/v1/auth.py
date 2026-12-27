@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
@@ -67,6 +68,18 @@ def _check_password(password: str) -> None:
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Password must be at least {MIN_PASSWORD_LENGTH} characters",
         )
+
+
+def _set_password(user: User, password: str) -> None:
+    """Change the password of an existing account, and end its logins everywhere."""
+    _check_password(password)
+    user.hashed_password = hash_password(password)
+    user.logins_valid_from = int(time.time())
+
+
+def _keep_logged_in(response: Response, user: User) -> None:
+    """Replace the login in this browser after a password change."""
+    _set_auth_cookie(response, create_access_token(user.id, {"role": user.role.value}))
 
 
 async def _check_may_register(session: AsyncSession, email: str) -> None:
@@ -222,10 +235,14 @@ async def update_me(
 @router.put("/me/password", status_code=status.HTTP_204_NO_CONTENT)
 async def change_own_password(
     payload: ChangePasswordRequest,
+    response: Response,
     session: AsyncSession = Depends(get_session),
     user: User = Depends(get_current_user),
-) -> Response:
-    """Change one's own password. Not available to accounts that sign in with SSO."""
+) -> None:
+    """Change one's own password. Not available to accounts that sign in with SSO.
+
+    Other devices are logged out; the one in use stays logged in.
+    """
     if user.auth_provider != AuthProvider.LOCAL:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="This account signs in with SSO"
@@ -234,10 +251,9 @@ async def change_own_password(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Current password is incorrect"
         )
-    _check_password(payload.new_password)
-    user.hashed_password = hash_password(payload.new_password)
+    _set_password(user, payload.new_password)
     await session.flush()
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    _keep_logged_in(response, user)
 
 
 @router.post("/password-reset/request", status_code=status.HTTP_204_NO_CONTENT)
@@ -275,8 +291,7 @@ async def confirm_password_reset(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired reset link"
         )
-    _check_password(payload.new_password)
-    user.hashed_password = hash_password(payload.new_password)
+    _set_password(user, payload.new_password)
     await session.flush()
     login_throttle.clear(user.email.lower())
 
@@ -489,6 +504,7 @@ async def create_user(
 async def update_user(
     user_id: str,
     payload: UpdateUserRequest,
+    response: Response,
     session: AsyncSession = Depends(get_session),
     admin: User = Depends(require_admin),
 ) -> User:
@@ -536,8 +552,9 @@ async def update_user(
             )
         user.is_active = payload.is_active
     if payload.password:
-        _check_password(payload.password)
-        user.hashed_password = hash_password(payload.password)
+        _set_password(user, payload.password)
+        if user.id == admin.id:
+            _keep_logged_in(response, user)
     await session.flush()
     return user
 
