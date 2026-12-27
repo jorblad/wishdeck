@@ -4,7 +4,7 @@
       <q-card-section class="row items-center">
         <div class="text-h6">{{ isCreate ? t('wishlist.newTitle') : t('wishlist.editTitle') }}</div>
         <q-space />
-        <q-btn icon="close" flat round dense @click="close" />
+        <q-btn icon="close" flat round dense :aria-label="t('common.close')" @click="close" />
       </q-card-section>
 
       <q-card-section>
@@ -34,6 +34,7 @@
           emit-value
           map-options
         />
+        <div class="text-caption q-mt-xs">{{ t(`visibility.hint.${form.visibility}`) }}</div>
         <q-toggle
           v-if="publicSettings.featureClaims"
           v-model="form.allow_claims"
@@ -61,7 +62,7 @@
         <q-btn flat :label="t('common.cancel')" @click="close" />
         <q-btn
           color="primary"
-          :label="t('common.save')"
+          :label="isCreate ? t('wishlist.create') : t('common.save')"
           :loading="saving"
           :disable="!form.title"
           @click="submit"

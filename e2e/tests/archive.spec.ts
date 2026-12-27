@@ -27,7 +27,8 @@ test('archived items and lists can be shown again', async ({ page }) => {
   await page.reload();
   await expect(page.getByTestId('edit-wishlist')).toBeVisible();
   await expect(page.getByText('Old wish')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Archived' }).click();
+  await page.getByTestId('more-actions').click();
+  await page.getByText('Show archived items').click();
   await page.getByText('Old wish').click();
   await page.locator('.q-dialog').getByRole('button', { name: 'Unarchive' }).click();
   await expect(page.getByText('Item unarchived')).toBeVisible();

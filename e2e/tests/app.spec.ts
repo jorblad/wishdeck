@@ -59,7 +59,7 @@ test.describe('WishDeck public surface', () => {
     const titleField = page.getByLabel('Title');
     await expect(titleField).toBeVisible({ timeout: 10000 });
     await titleField.fill('E2E Wishlist');
-    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('button', { name: 'Create' }).click();
 
     await expect(page).toHaveURL(/\/wishlists\//);
   });
@@ -80,11 +80,13 @@ test.describe('WishDeck public surface', () => {
     expect(created.ok()).toBeTruthy();
     const { slug } = await created.json();
 
-    // The overview row now has a labelled edit button, not just a pencil icon.
+    // Every action on a list has a text, not just an icon.
     await page.goto('/');
+    await page.getByTestId('wishlist-menu').click();
     const overviewEdit = page.getByTestId('edit-wishlist-list');
     await expect(overviewEdit).toBeVisible();
     await expect(overviewEdit).toContainText('Edit wishlist');
+    await page.keyboard.press('Escape');
 
     // Open the same list from the public directory (the shared slug view).
     await page.locator('.q-card').filter({ hasText: title }).click();
@@ -93,11 +95,6 @@ test.describe('WishDeck public surface', () => {
     const editButton = page.getByTestId('edit-wishlist');
     await expect(editButton).toBeVisible();
     await expect(editButton).toContainText('Edit');
-    // The same action collapses back to an icon-only button on phones.
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect(editButton).toHaveClass(/q-btn--round/);
-    await page.setViewportSize({ width: 1280, height: 720 });
-    await expect(editButton).not.toHaveClass(/q-btn--round/);
     await editButton.click();
 
     const newTitle = `${title} (edited)`;

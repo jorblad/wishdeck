@@ -34,8 +34,8 @@ test('name, default visibility and items per page follow the settings', async ({
   await page.getByTestId('new-wishlist').click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Title').fill('Long list');
-  await expect(dialog.getByText('Unlisted')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByText('Anyone with the link', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Create' }).click();
   await expect(page).toHaveURL(/wishlists\/owner\//);
 
   const id = page.url().split('/').pop();

@@ -19,7 +19,8 @@ test('private lists and expired logins lead to the login page and back', async (
   await page.goto(`/wishlists/owner/${list.id}`);
   await expect(page.getByText('Session list')).toBeVisible();
   await page.context().clearCookies();
-  await page.getByRole('button', { name: 'Archived', exact: true }).click();
+  await page.getByTestId('more-actions').click();
+  await page.getByText('Show archived items').click();
   await expect(page.getByRole('status')).toContainText('You have been logged out');
   await signIn();
   await expect(page.getByText('Session list')).toBeVisible();

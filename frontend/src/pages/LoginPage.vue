@@ -4,7 +4,7 @@
       <q-page class="q-pa-md flex flex-center">
         <q-card style="width: 380px; max-width: 90vw">
           <q-card-section>
-            <div class="text-h6">{{ t('login.signIn') }}</div>
+            <div class="text-h6">{{ mode === 'login' ? t('login.signIn') : t('login.createAccount') }}</div>
           </q-card-section>
 
           <q-card-section>
@@ -93,7 +93,7 @@ const router = useRouter();
 const route = useRoute();
 const auth = useAuthStore();
 const publicSettings = usePublicSettingsStore();
-const mode = ref('login');
+const mode = ref(route.query.register ? 'register' : 'login');
 const email = ref('');
 const password = ref('');
 const fullName = ref('');

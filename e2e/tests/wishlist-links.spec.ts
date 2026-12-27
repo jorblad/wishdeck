@@ -17,7 +17,7 @@ async function createPublicWishlist(page: any, title: string) {
   const visibility = page.locator('.q-dialog').getByLabel('Visibility');
   await visibility.click();
   await page.getByRole('option', { name: 'Public' }).click();
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Create' }).click();
   await expect(page).toHaveURL(/\/wishlists\//);
   return page.url();
 }

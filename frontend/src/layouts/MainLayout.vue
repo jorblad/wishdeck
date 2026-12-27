@@ -57,7 +57,7 @@
       v-model="drawer"
       side="left"
       bordered
-      :breakpoint="0"
+      behavior="mobile"
       class="bg-primary text-white"
     >
       <q-list>
