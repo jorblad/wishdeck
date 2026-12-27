@@ -351,7 +351,7 @@ export default {
     changePassword: 'Change password',
     currentPassword: 'Current password',
     newPassword: 'New password',
-    passwordChanged: 'Password changed',
+    passwordChanged: 'Password changed. Your other devices have been logged out.',
     readOnlyHint: 'You do not have permission to edit settings.',
     noEnvOverrides: 'No settings are currently managed by environment variables.',
     managedViaEnv: 'Managed via environment variable — editing disabled',

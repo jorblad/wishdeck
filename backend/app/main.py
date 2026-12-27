@@ -13,6 +13,7 @@ from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.db.session import AsyncSessionLocal, init_db
 from app.core.settings_service import ensure_seed_settings
+from app.core.signing_key import ensure_own_signing_key
 
 logging.basicConfig(
     level=os.environ.get("LOG_LEVEL", "INFO"),
@@ -31,6 +32,7 @@ async def lifespan(app: FastAPI):
     await init_db()
     async with AsyncSessionLocal() as session:
         await ensure_seed_settings(session)
+        await ensure_own_signing_key(session)
     yield
     logger.info("Shutdown complete")
 

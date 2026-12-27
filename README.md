@@ -82,7 +82,7 @@ Variables marked with * can only be set as environment variables.
 | Variable | Description | Notes |
 | --- | --- | --- |
 | `DATABASE_URL` * | Full DB connection string | Default is an SQLite file, `./data/wishdeck.db`. With cnpg, mount the cluster secret and set this to `secretKeyRef name=<cluster> key=uri`. Bare `postgresql://` is rewritten to the async `psycopg` driver automatically. |
-| `SECRET_KEY` * | JWT signing key | **Required.** Use a long random value (e.g. `openssl rand -hex 32`). |
+| `SECRET_KEY` * | JWT signing key | Use a long random value (e.g. `openssl rand -hex 32`). If you leave the example value, the app generates its own key and keeps it in the database. |
 | `JWT_ALGORITHM` * | JWT algorithm | Default `HS256`. |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` * | How long a login lasts without being used | Default `10080` (7 days). A login in use is renewed daily. |
 | `COOKIE_SECURE` * | Only send the login cookie over HTTPS | `true` (default). Set `false` only if the site runs without HTTPS. |

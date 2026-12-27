@@ -167,7 +167,8 @@
                   flat
                   round
                   icon="archive"
-                  @click.stop="archiveItem(item)"
+                  :aria-label="t('item.archive')"
+                  @click.stop="setArchived(item, true)"
                 >
                   <q-tooltip>{{ t('item.archive') }}</q-tooltip>
                 </q-btn>
@@ -177,8 +178,9 @@
                   flat
                   round
                   icon="unarchive"
+                  :aria-label="t('item.unarchive')"
                   color="warning"
-                  @click.stop="unarchiveItem(item)"
+                  @click.stop="setArchived(item, false)"
                 >
                   <q-tooltip>{{ t('item.unarchive') }}</q-tooltip>
                 </q-btn>
@@ -556,8 +558,8 @@ function onItemDeleted(item) {
 }
 function onItemArchived(item) {
   const local = wishlist.value?.items?.find((i) => i.id === item.id);
-  if (local) local.archived = true;
-  $q.notify({ type: 'positive', message: t('item.archived') });
+  if (local) local.archived = item.archived;
+  $q.notify({ type: 'positive', message: t(item.archived ? 'item.archived' : 'item.unarchived') });
 }
 
 const grouped = computed(() => {
@@ -672,26 +674,14 @@ async function deleteItem(item) {
     }
   });
 }
-async function archiveItem(item) {
+async function setArchived(item, archived) {
   try {
-    await api.put(`/wishlists/items/${item.id}`, { archived: true });
-    onItemArchived(item);
-  } catch (e) {
+    await api.put(`/wishlists/items/${item.id}`, { archived });
+    onItemArchived({ id: item.id, archived });
+  } catch {
     $q.notify({
       type: 'negative',
-      message: e?.response?.data?.detail || t('item.archiveFailed'),
-    });
-  }
-}
-async function unarchiveItem(item) {
-  try {
-    await api.put(`/wishlists/items/${item.id}`, { archived: false });
-    item.archived = false;
-    $q.notify({ type: 'positive', message: t('item.unarchived') });
-  } catch (e) {
-    $q.notify({
-      type: 'negative',
-      message: e?.response?.data?.detail || t('item.unarchiveFailed'),
+      message: t(archived ? 'item.archiveFailed' : 'item.unarchiveFailed'),
     });
   }
 }
