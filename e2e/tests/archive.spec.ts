@@ -30,6 +30,7 @@ test('archived items and lists can be shown again', async ({ page }) => {
   await page.getByRole('button', { name: 'Archived' }).click();
   await page.getByText('Old wish').click();
   await page.locator('.q-dialog').getByRole('button', { name: 'Unarchive' }).click();
+  await expect(page.getByText('Item unarchived')).toBeVisible();
   await page.reload();
   await expect(page.getByText('Old wish')).toBeVisible();
 });
