@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.10.0](https://github.com/jorblad/wishdeck/compare/v1.9.0...v1.10.0) (2026-12-27)
+
+
+### ✨ Features
+
+* **frontend:** make the first steps clearer for new people ([#247](https://github.com/jorblad/wishdeck/issues/247)) ([98fd191](https://github.com/jorblad/wishdeck/commit/98fd191fc2417fad2633a8d293999c646ce3c05d))
+
+
+### 🐛 Bug Fixes
+
+* **auth:** check SSO sign-ins more strictly ([#244](https://github.com/jorblad/wishdeck/issues/244)) ([964e5f6](https://github.com/jorblad/wishdeck/commit/964e5f6a76993147036c2ac9104d06d88b88b528))
+* **auth:** end other logins when the password changes ([#242](https://github.com/jorblad/wishdeck/issues/242)) ([0958ad1](https://github.com/jorblad/wishdeck/commit/0958ad1132b67b40d5dd5e724c48948d0397f298))
+* **auth:** generate a signing key when SECRET_KEY is left at an example ([#243](https://github.com/jorblad/wishdeck/issues/243)) ([cf944ee](https://github.com/jorblad/wishdeck/commit/cf944ee0c0af7ffc280e34f8d497cebed5ee6165))
+* **deps:** update dependency vue-i18n to v11.7.0 ([#239](https://github.com/jorblad/wishdeck/issues/239)) ([147879c](https://github.com/jorblad/wishdeck/commit/147879ccca907d1bb5936424ffdb4c0578b0a72d))
+* **frontend:** send protective headers with every page ([#245](https://github.com/jorblad/wishdeck/issues/245)) ([e7d404a](https://github.com/jorblad/wishdeck/commit/e7d404a25f2f7af59f4181e595b04d736b438009))
+* **frontend:** show error messages in the user's language ([#246](https://github.com/jorblad/wishdeck/issues/246)) ([afdca03](https://github.com/jorblad/wishdeck/commit/afdca03d5c08196930e1735da789886e13d9798a))
+* **frontend:** tidy up phone layout, wording and accessibility ([#248](https://github.com/jorblad/wishdeck/issues/248)) ([8af7249](https://github.com/jorblad/wishdeck/commit/8af72491dbff8e0aef4c9c0be950fe9fb2243a73))
+* **wishlists:** accept only web addresses as item links ([#241](https://github.com/jorblad/wishdeck/issues/241)) ([c24c83b](https://github.com/jorblad/wishdeck/commit/c24c83b5bf7fa34e730d3c53b4ce35f69e000c2e))
+* **wishlists:** make the archive buttons for items work ([#240](https://github.com/jorblad/wishdeck/issues/240)) ([2f0b660](https://github.com/jorblad/wishdeck/commit/2f0b660155bb066bda4b35597c6fd1c0b3ee52cc))
+
 ## [1.9.0](https://github.com/jorblad/wishdeck/compare/v1.8.0...v1.9.0) (2026-12-26)
 
 
