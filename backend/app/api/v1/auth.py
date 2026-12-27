@@ -380,7 +380,11 @@ async def oidc_callback(
             detail=f"OIDC userinfo failed: {exc}",
         ) from exc
 
-    subject = str(userinfo.get("sub"))
+    subject = str(userinfo.get("sub") or "")
+    if not subject:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="OIDC provider returned no user id"
+        )
     email = userinfo.get("email")
     if not email:
         raise HTTPException(
@@ -394,6 +398,13 @@ async def oidc_callback(
     if user is None:  # JIT provisioning on first login
         existing = await _find_by_email(session, email)
         if existing:
+            # Without this, anyone could take over an account by typing its email at
+            # the provider. Providers that say nothing about it are trusted.
+            if str(userinfo.get("email_verified", True)).lower() == "false":
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Email not verified by the provider",
+                )
             existing.oidc_subject = subject
             existing.auth_provider = AuthProvider.OIDC
             user = existing
