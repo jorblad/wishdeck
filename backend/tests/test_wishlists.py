@@ -376,3 +376,35 @@ async def test_lists_include_creation_time_for_sorting(client):
     created = await _make_wishlist(client)
     listed = (await client.get("/api/v1/wishlists")).json()[0]
     assert created["created_at"] and listed["created_at"]
+
+
+async def test_update_item_changes_only_what_is_sent(client):
+    await register_and_login(client)
+    wl = await _make_wishlist(client)
+    item = (await client.post(
+        f"/api/v1/wishlists/{wl['id']}/items", json={"title": "Wish", "price": 10}
+    )).json()
+    url = f"/api/v1/wishlists/items/{item['id']}"
+
+    # The archive buttons send nothing but this.
+    archived = await client.put(url, json={"archived": True})
+    assert archived.status_code == 200
+    assert archived.json()["archived"] is True
+    assert (archived.json()["title"], archived.json()["price"]) == ("Wish", 10)
+
+    kept = (await client.put(url, json={"title": None, "price": None})).json()
+    assert (kept["title"], kept["price"]) == ("Wish", None)
+
+
+async def test_archived_items_are_not_shown_to_visitors(client):
+    await register_and_login(client)
+    wl = await _make_wishlist(client)
+    item = (await client.post(
+        f"/api/v1/wishlists/{wl['id']}/items", json={"title": "Old wish"}
+    )).json()
+    await client.put(f"/api/v1/wishlists/items/{item['id']}", json={"archived": True})
+    link = f"/api/v1/wishlists/public/{wl['slug']}?include_archived=true"
+
+    assert len((await client.get(link)).json()["items"]) == 1
+    await client.post("/api/v1/auth/logout")
+    assert (await client.get(link)).json()["items"] == []

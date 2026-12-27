@@ -41,6 +41,7 @@ from app.schemas import (
     ClaimOut,
     WishItemCreate,
     WishItemOut,
+    WishItemUpdate,
     WishlistBase,
     WishlistCreate,
     WishlistOut,
@@ -326,12 +327,14 @@ async def bulk_import_items(
 @router.put("/items/{item_id}", response_model=WishItemOut)
 async def update_item(
     item_id: str,
-    payload: WishItemCreate,
+    payload: WishItemUpdate,
     session: AsyncSession = Depends(get_session),
     user: User = Depends(get_current_user),
 ) -> WishItem:
     item = await _get_item_for_owner(session, item_id, user)
     for k, v in payload.model_dump(exclude_unset=True).items():
+        if v is None and k in ("title", "priority", "archived"):
+            continue  # these always have a value
         setattr(item, k, v)
     await session.flush()
     wl = await get_wishlist_or_404(session, item.wishlist_id)
@@ -608,12 +611,14 @@ async def public_wishlist(
         raise HTTPException(status_code=404, detail="Not found")
     if not await _can_see(session, wl, user):
         raise HTTPException(status_code=403, detail="Private list")
-    await _apply_claim_visibility(session, wl, wl.items, user)
-    _hide_items(wl, include_archived=include_archived)
     # A signed-in owner/collaborator opening the shared link should get the same
     # editing controls as on the owner route; anonymous visitors stay read-only.
     if user is not None:
         _apply_share_flags(wl, user)
+    await _apply_claim_visibility(session, wl, wl.items, user)
+    # Only those who can edit the list get to see what has been archived.
+    can_edit = user is not None and wl.can_edit
+    _hide_items(wl, include_archived=include_archived and can_edit)
     return wl
 
 

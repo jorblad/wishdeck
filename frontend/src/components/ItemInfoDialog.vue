@@ -141,8 +141,8 @@
           <q-btn
             flat
             color="warning"
-            :label="t('item.archive')"
-            @click="archive"
+            :label="t(item?.archived ? 'item.unarchive' : 'item.archive')"
+            @click="toggleArchived"
           />
           <q-btn
             color="primary"
@@ -275,7 +275,6 @@ function remove() {
     try {
       await api.delete(`/wishlists/items/${form.id}`);
       emit('deleted', { id: form.id });
-      $q.notify({ type: 'positive', message: t('item.deleted') });
       close();
     } catch (e) {
       $q.notify({ type: 'negative', message: e?.response?.data?.detail || t('item.deleteFailed') });
@@ -283,14 +282,17 @@ function remove() {
   });
 }
 
-async function archive() {
+async function toggleArchived() {
+  const archived = !props.item.archived;
   try {
-    await api.put(`/wishlists/items/${form.id}`, { archived: true });
-    emit('archived', { id: form.id });
-    $q.notify({ type: 'positive', message: t('item.archived') });
+    await api.put(`/wishlists/items/${form.id}`, { archived });
+    emit('archived', { id: form.id, archived });
     close();
   } catch (e) {
-    $q.notify({ type: 'negative', message: e?.response?.data?.detail || t('item.archiveFailed') });
+    $q.notify({
+      type: 'negative',
+      message: t(archived ? 'item.archiveFailed' : 'item.unarchiveFailed'),
+    });
   }
 }
 </script>
