@@ -38,6 +38,9 @@ class User(Base, TimestampMixin):
     )
     oidc_subject: Mapped[str | None] = mapped_column(String(255), index=True)
     avatar_url: Mapped[str | None] = mapped_column(String(512))
+    # Logins from before this moment (Unix time) no longer work. Set when the
+    # password changes. Empty = all logins work until they expire.
+    logins_valid_from: Mapped[int | None] = mapped_column()
     # Signed up on their own, and no admin has seen it on the Users page yet.
     is_new: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false(), nullable=False

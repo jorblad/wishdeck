@@ -337,7 +337,7 @@ export default {
     changePassword: 'Byt lösenord',
     currentPassword: 'Nuvarande lösenord',
     newPassword: 'Nytt lösenord',
-    passwordChanged: 'Lösenordet är bytt',
+    passwordChanged: 'Lösenordet är bytt. Dina andra enheter har loggats ut.',
     readOnlyHint: 'Du har inte behörighet att ändra inställningar.',
     noEnvOverrides: 'Inga inställningar hanteras för närvarande via miljövariabler.',
     managedViaEnv: 'Hanteras via miljövariabel — redigering inaktiverad',
