@@ -28,9 +28,9 @@
             class="q-mb-sm"
           />
            <q-input v-model="form.url" :label="t('item.link')" dense outlined class="q-mb-sm">
-             <template v-if="form.url" #append>
+             <template v-if="webLink(form.url)" #append>
                <q-btn
-                 :href="form.url"
+                 :href="webLink(form.url)"
                  target="_blank"
                  rel="noopener noreferrer"
                  flat
@@ -111,9 +111,9 @@
           <div v-if="allowClaims && item.claimed_by_name" class="text-caption q-mb-sm">
             {{ t('wishlist.claimedBy', { name: item.claimed_by_name }) }}
           </div>
-          <div v-if="item.url" class="q-mt-sm">
+          <div v-if="webLink(item.url)" class="q-mt-sm">
             <q-btn
-              :href="item.url"
+              :href="webLink(item.url)"
               target="_blank"
               rel="noopener noreferrer"
               color="primary"
@@ -162,6 +162,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
+import { webLink } from 'src/utils/links';
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },

@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import base64
+import re
 from datetime import datetime
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
 
 # --------------------------------------------------------------------------
@@ -197,8 +198,29 @@ class WishItemBase(BaseModel):
     archived: bool = False
 
 
+def _web_link(value: str | None) -> str | None:
+    """Only web addresses: any other kind of link could run code when it is clicked."""
+    value = (value or "").strip()
+    if not value:
+        return None
+    if re.match(r"https?://", value, re.IGNORECASE):
+        return value
+    # A colon before a port, as in example.com:8080, does not make it a scheme.
+    if re.match(r"[a-z][a-z0-9+.-]*:(?!\d)", value, re.IGNORECASE):
+        raise ValueError("The link must start with http:// or https://")
+    return f"https://{value.lstrip('/')}"
+
+
+def _image_link(value: str | None) -> str | None:
+    """Like a web link, but pictures may also be embedded."""
+    if value and value.strip().lower().startswith("data:image/"):
+        return value.strip()
+    return _web_link(value)
+
+
 class WishItemCreate(WishItemBase):
-    pass
+    url: Annotated[Optional[str], AfterValidator(_web_link)] = None
+    image_url: Annotated[Optional[str], AfterValidator(_image_link)] = None
 
 
 class WishItemUpdate(WishItemCreate):
