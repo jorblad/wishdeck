@@ -194,6 +194,7 @@
                   flat
                   round
                   icon="archive"
+                  :aria-label="t('item.archive')"
                   @click.stop="setArchived(item, true)"
                 >
                   <q-tooltip>{{ t('item.archive') }}</q-tooltip>
@@ -204,6 +205,7 @@
                   flat
                   round
                   icon="unarchive"
+                  :aria-label="t('item.unarchive')"
                   color="warning"
                   @click.stop="setArchived(item, false)"
                 >
