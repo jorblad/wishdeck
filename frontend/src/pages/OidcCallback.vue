@@ -29,6 +29,7 @@ import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
 import { knownAuthError } from 'src/utils/authErrors';
+import { finishSsoLogin } from 'src/utils/ssoLogin';
 
 const { t } = useI18n();
 const $q = useQuasar();
@@ -63,13 +64,12 @@ onMounted(async () => {
     return;
   }
 
-  const savedState = sessionStorage.getItem('oidc_state');
-  if (state && savedState && state !== savedState) {
+  const returnTo = finishSsoLogin(state);
+  if (!returnTo) {
     status.value = 'error';
     message.value = t('login.invalidOidcState');
     return;
   }
-  sessionStorage.removeItem('oidc_state');
 
   const redirectUri = `${window.location.origin}/oidc/callback`;
   try {
@@ -77,7 +77,7 @@ onMounted(async () => {
     // Force a full-page navigation so the freshly set auth cookie is used by
     // the next app boot. This avoids router/service-worker timing issues that
     // can cause a client-side replace('/') to land back on the login page.
-    window.location.href = '/';
+    window.location.href = returnTo;
   } catch (e) {
     status.value = 'error';
     message.value = knownAuthError(e, t) || e?.response?.data?.detail || t('login.oidcLoginFailed');

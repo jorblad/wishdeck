@@ -84,6 +84,7 @@ import { api } from 'boot/axios';
 import { useAuthStore } from 'stores/auth';
 import { usePublicSettingsStore } from 'stores/publicSettings';
 import { authErrorMessage } from 'src/utils/authErrors';
+import { rememberSsoLogin, returnPath } from 'src/utils/ssoLogin';
 
 const { t } = useI18n();
 const $q = useQuasar();
@@ -112,12 +113,7 @@ onMounted(async () => {
 
 async function afterAuth() {
   await auth.fetchMe();
-  const redirect = route.query.redirect;
-  if (typeof redirect === 'string' && redirect.startsWith('/')) {
-    router.push(redirect);
-  } else {
-    router.push('/');
-  }
+  router.push(returnPath(route.query.redirect));
 }
 
 function toggleMode() {
@@ -174,8 +170,7 @@ async function startOidc() {
       throw new Error('OIDC authorization_endpoint not found in discovery document');
     }
 
-    const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
-    sessionStorage.setItem('oidc_state', state);
+    const state = rememberSsoLogin(route.query.redirect);
 
     const params = new URLSearchParams({
       response_type: 'code',

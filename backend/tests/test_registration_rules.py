@@ -21,7 +21,7 @@ def sso(monkeypatch):
             })
         if request.url.path == "/token":
             return httpx2.Response(200, json={"access_token": "x"})
-        return httpx2.Response(200, json={"sub": person["email"], "email": person["email"]})
+        return httpx2.Response(200, json={"sub": person["email"], **person})
 
     class Client(httpx2.AsyncClient):
         def __init__(self, **kwargs):
@@ -104,6 +104,23 @@ async def test_disabled_account_cannot_sign_in_with_sso(client, sso):
     await client.put(f"/api/v1/auth/users/{user['id']}", json={"is_active": False})
     r = await _sso_login(client)
     assert (r.status_code, r.json()["detail"]) == (403, "Account disabled")
+
+
+@pytest.mark.parametrize("verified, status", [(None, 200), (True, 200), (False, 403), ("false", 403)])
+async def test_sso_joins_an_existing_account_only_with_a_confirmed_email(
+    client, sso, verified, status
+):
+    await register_and_login(client, email="new@example.com")
+    client.cookies.clear()
+    if verified is not None:
+        sso["email_verified"] = verified
+    assert (await _sso_login(client)).status_code == status
+    assert (await client.get("/api/v1/auth/me")).status_code == (200 if status == 200 else 401)
+
+
+async def test_sso_without_a_user_id_is_refused(client, sso):
+    sso["sub"] = None
+    assert (await _sso_login(client)).status_code == 400
 
 
 @pytest.mark.parametrize("setting, expected", [("unlisted", "unlisted"), ("nonsense", "private")])

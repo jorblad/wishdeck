@@ -4,6 +4,7 @@ const MESSAGES = {
   'Invalid credentials': 'login.errors.invalidCredentials',
   'Too many failed logins': 'login.errors.tooManyAttempts',
   'Account disabled': 'login.errors.accountDisabled',
+  'Email not verified by the provider': 'login.errors.emailNotVerified',
   'Email domain not allowed': 'login.errors.emailDomain',
   'Registration disabled': 'login.errors.registrationDisabled',
   'Email already registered': 'login.errors.emailTaken',
