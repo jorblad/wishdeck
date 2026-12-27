@@ -4,7 +4,7 @@
       <q-card-section class="row items-center">
         <div class="text-h6">{{ t('collaborators.title') }}</div>
         <q-space />
-        <q-btn icon="close" flat round dense @click="close" />
+        <q-btn icon="close" flat round dense :aria-label="t('common.close')" @click="close" />
       </q-card-section>
 
       <q-card-section>
@@ -38,6 +38,7 @@
               round
               dense
               icon="person_remove"
+              :aria-label="t('collaborators.remove')"
               color="negative"
               :disable="busy === s.id"
               @click="remove(s)"

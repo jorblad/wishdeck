@@ -32,7 +32,7 @@ test('changing the members after a draw is explained and can update the draw', a
   await expect(page.getByRole('status')).toHaveCount(0);
 
   // Somebody new is not part of the draw.
-  await page.getByRole('button', { name: 'Add member' }).click();
+  await page.getByRole('button', { name: 'Add participant' }).click();
   await page.getByLabel('New person name').fill('Eve');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('status')).toContainText('Eve is not in the draw');
