@@ -161,6 +161,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
+import { errorMessage } from 'src/utils/errorMessage';
 import { api } from 'boot/axios';
 import { webLink } from 'src/utils/links';
 
@@ -236,7 +237,7 @@ async function createCategory(name, done) {
   } catch (e) {
     $q.notify({
       type: 'negative',
-      message: e?.response?.data?.detail || t('item.categoryCreateFailed'),
+      message: errorMessage(e, t, 'item.categoryCreateFailed'),
     });
   }
 }
@@ -260,7 +261,7 @@ async function submit() {
     $q.notify({ type: 'positive', message: t('item.saved') });
     close();
   } catch (e) {
-    $q.notify({ type: 'negative', message: e?.response?.data?.detail || t('common.error') });
+    $q.notify({ type: 'negative', message: errorMessage(e, t) });
   } finally {
     saving.value = false;
   }
@@ -278,7 +279,7 @@ function remove() {
       emit('deleted', { id: form.id });
       close();
     } catch (e) {
-      $q.notify({ type: 'negative', message: e?.response?.data?.detail || t('item.deleteFailed') });
+      $q.notify({ type: 'negative', message: errorMessage(e, t, 'item.deleteFailed') });
     }
   });
 }

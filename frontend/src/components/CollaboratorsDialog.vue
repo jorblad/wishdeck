@@ -95,6 +95,7 @@ import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
+import { errorMessage } from 'src/utils/errorMessage';
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -149,7 +150,7 @@ async function loadShares() {
     const { data } = await api.get(`/wishlists/${props.wishlistId}/shares`);
     shares.value = data;
   } catch (e) {
-    $q.notify({ type: 'negative', message: e.response?.data?.detail || t('common.error') });
+    $q.notify({ type: 'negative', message: errorMessage(e, t) });
   }
 }
 
@@ -184,7 +185,7 @@ async function add() {
     emit('changed');
     $q.notify({ type: 'positive', message: t('collaborators.added') });
   } catch (e) {
-    $q.notify({ type: 'negative', message: e.response?.data?.detail || t('common.error') });
+    $q.notify({ type: 'negative', message: errorMessage(e, t) });
   } finally {
     adding.value = false;
   }
@@ -201,7 +202,7 @@ async function setRole(share, role) {
     share.can_manage = role === 'manager';
     emit('changed');
   } catch (e) {
-    $q.notify({ type: 'negative', message: e.response?.data?.detail || t('common.error') });
+    $q.notify({ type: 'negative', message: errorMessage(e, t) });
   } finally {
     busy.value = null;
   }
@@ -214,7 +215,7 @@ async function remove(share) {
     shares.value = shares.value.filter((s) => s.id !== share.id);
     emit('changed');
   } catch (e) {
-    $q.notify({ type: 'negative', message: e.response?.data?.detail || t('common.error') });
+    $q.notify({ type: 'negative', message: errorMessage(e, t) });
   } finally {
     busy.value = null;
   }

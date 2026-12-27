@@ -331,7 +331,7 @@ import { api } from 'boot/axios';
 import { useAuthStore } from 'stores/auth';
 import { Dialog, useQuasar } from 'quasar';
 import { drawProblems } from 'src/utils/drawProblems';
-import { personErrorMessage } from 'src/utils/personErrors';
+import { errorMessage } from 'src/utils/errorMessage';
 import FamilySelect from 'components/FamilySelect.vue';
 import UserLinkSelect from 'components/UserLinkSelect.vue';
 
@@ -519,7 +519,7 @@ async function saveMember() {
   try {
     await api.post(`/gift-exchange/groups/${route.params.id}/members`, payload);
   } catch (e) {
-    $q.notify({ type: 'negative', message: personErrorMessage(e, t) });
+    $q.notify({ type: 'negative', message: errorMessage(e, t) });
     return;
   }
   addOpen.value = false;
@@ -544,7 +544,7 @@ async function savePerson() {
   try {
     await updatePerson();
   } catch (e) {
-    $q.notify({ type: 'negative', message: personErrorMessage(e, t) });
+    $q.notify({ type: 'negative', message: errorMessage(e, t) });
     return;
   }
   editOpen.value = false;

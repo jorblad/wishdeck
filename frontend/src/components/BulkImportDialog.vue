@@ -67,6 +67,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
+import { errorMessage } from 'src/utils/errorMessage';
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -138,7 +139,7 @@ async function onHtmlPaste(event) {
   } catch (e) {
     $q.notify({
       type: 'negative',
-      message: e?.response?.data?.detail || t('bulkImport.extractFailed'),
+      message: errorMessage(e, t, 'bulkImport.extractFailed'),
     });
   } finally {
     htmlExtracting.value = false;
@@ -163,7 +164,7 @@ async function submit() {
   } catch (e) {
     $q.notify({
       type: 'negative',
-      message: e?.response?.data?.detail || t('bulkImport.failed'),
+      message: errorMessage(e, t, 'bulkImport.failed'),
     });
   } finally {
     loading.value = false;

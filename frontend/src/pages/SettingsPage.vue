@@ -175,6 +175,7 @@ import {
   normalizeSettings,
   settingsByGroup,
 } from 'src/utils/settings';
+import { errorMessage } from 'src/utils/errorMessage';
 
 const { t } = useI18n();
 const $q = useQuasar();
@@ -235,7 +236,7 @@ async function load() {
       original.value[s.key] = s.value;
     }
   } catch (e) {
-    loadError.value = e.response?.data?.detail || e.message || 'request failed';
+    loadError.value = errorMessage(e, t);
   } finally {
     loading.value = false;
   }
@@ -258,7 +259,7 @@ async function save() {
     await publicSettings.load(); // so that the rest of the app follows at once
     $q.notify({ type: 'positive', message: t('settings.saved') });
   } catch (e) {
-    $q.notify({ type: 'negative', message: e.response?.data?.detail || t('common.error') });
+    $q.notify({ type: 'negative', message: errorMessage(e, t) });
   } finally {
     saving.value = false;
   }

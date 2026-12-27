@@ -90,6 +90,7 @@ import { useQuasar } from 'quasar';
 import { api } from 'boot/axios';
 import { useAuthStore } from 'stores/auth';
 import { authErrorMessage } from 'src/utils/authErrors';
+import { errorMessage } from 'src/utils/errorMessage';
 
 const { t } = useI18n();
 const $q = useQuasar();
@@ -110,7 +111,7 @@ async function saveProfile() {
     profileName.value = auth.user?.full_name || '';
     $q.notify({ type: 'positive', message: t('settings.profileSaved') });
   } catch (e) {
-    $q.notify({ type: 'negative', message: e.response?.data?.detail || t('common.error') });
+    $q.notify({ type: 'negative', message: errorMessage(e, t) });
   } finally {
     profileSaving.value = false;
   }
