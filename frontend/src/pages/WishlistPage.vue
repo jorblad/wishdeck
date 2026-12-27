@@ -2,123 +2,96 @@
   <q-page class="q-pa-md">
     <div v-if="loading" class="text-center q-pa-xl"><q-spinner size="40px" /></div>
     <template v-else-if="wishlist">
-      <div class="row items-start q-mb-xs">
-        <div class="text-h5">{{ wishlist.title }}</div>
-        <q-space />
-        <q-btn
-          v-if="canEdit"
-          color="primary"
-          dense
-          :round="!showButtonLabels"
-          icon="edit"
-          :label="actionLabel('edit')"
-          data-testid="edit-wishlist"
-          @click="openEdit"
-        />
-        <q-btn
-          flat
-          dense
-          :round="!showButtonLabels"
-          icon="share"
-          :label="actionLabel('share')"
-          :disable="wishlist.visibility === 'private'"
-          @click="openShare"
-        >
-          <q-tooltip v-if="!showButtonLabels">{{ t('wishlist.share') }}</q-tooltip>
-        </q-btn>
-        <q-btn
-          v-if="canManage"
-          flat
-          dense
-          :round="!showButtonLabels"
-          icon="group_add"
-          :label="actionLabel('collaborators')"
-          @click="collaboratorsOpen = true"
-        >
-          <q-tooltip v-if="!showButtonLabels">{{ t('collaborators.title') }}</q-tooltip>
-        </q-btn>
+      <div class="row items-start no-wrap q-mb-xs">
+        <h1 class="text-h5 q-my-none col">{{ wishlist.title }}</h1>
         <q-btn
           v-if="canEdit"
           flat
+          round
           dense
-          :round="!showButtonLabels"
-          icon="add"
-          :label="actionLabel('add')"
-          @click="quickAddOpen = true"
-        >
-          <q-tooltip v-if="!showButtonLabels">{{ t('quickAdd.add') }}</q-tooltip>
-        </q-btn>
-        <q-btn
-          v-if="canEdit"
-          flat
-          dense
-          :round="!showButtonLabels"
-          icon="playlist_add"
-          :label="actionLabel('import')"
-          @click="bulkImportOpen = true"
-        >
-          <q-tooltip v-if="!showButtonLabels">{{ t('bulkImport.title') }}</q-tooltip>
-        </q-btn>
-        <q-btn
-          v-if="canEdit"
-          flat
-          dense
-          :round="!showButtonLabels"
-          :icon="showArchived ? 'unarchive' : 'archive'"
-          :label="actionLabel(showArchived ? 'hideArchived' : 'showArchived')"
-          :color="showArchived ? 'warning' : ''"
-          @click="showArchived = !showArchived"
-        >
-          <q-tooltip v-if="!showButtonLabels">{{ showArchived ? t('item.hideArchived') : t('item.showArchived') }}</q-tooltip>
-        </q-btn>
-        <q-btn
-          v-if="canManage"
-          flat
-          dense
-          :round="!showButtonLabels"
           icon="more_vert"
-          :label="actionLabel('more')"
+          :aria-label="t('wishlist.actions.more')"
+          data-testid="more-actions"
         >
           <q-menu>
-            <q-list style="min-width: 180px">
-              <q-item
-                clickable
-                v-close-popup
-                @click="toggleArchive"
-              >
+            <q-list style="min-width: 220px">
+              <q-item clickable v-close-popup @click="bulkImportOpen = true">
+                <q-item-section avatar><q-icon name="playlist_add" /></q-item-section>
+                <q-item-section>{{ t('bulkImport.title') }}</q-item-section>
+              </q-item>
+              <q-item clickable v-close-popup @click="showArchived = !showArchived">
                 <q-item-section avatar>
-                  <q-icon :name="wishlist.archived ? 'unarchive' : 'archive'" />
+                  <q-icon :name="showArchived ? 'visibility_off' : 'visibility'" />
                 </q-item-section>
                 <q-item-section>
-                  {{ wishlist.archived ? t('index.unarchiveList') : t('index.archiveList') }}
+                  {{ showArchived ? t('item.hideArchived') : t('item.showArchived') }}
                 </q-item-section>
               </q-item>
-              <q-item
-                clickable
-                v-close-popup
-                class="text-negative"
-                @click="removeWishlist"
-              >
-                <q-item-section avatar>
-                  <q-icon name="delete" />
-                </q-item-section>
-                <q-item-section>{{ t('index.deleteList') }}</q-item-section>
-              </q-item>
+              <template v-if="canManage">
+                <q-separator />
+                <q-item clickable v-close-popup @click="toggleArchive">
+                  <q-item-section avatar>
+                    <q-icon :name="wishlist.archived ? 'unarchive' : 'archive'" />
+                  </q-item-section>
+                  <q-item-section>
+                    {{ wishlist.archived ? t('index.unarchiveList') : t('index.archiveList') }}
+                  </q-item-section>
+                </q-item>
+                <q-item clickable v-close-popup class="text-negative" @click="removeWishlist">
+                  <q-item-section avatar><q-icon name="delete" /></q-item-section>
+                  <q-item-section>{{ t('index.deleteList') }}</q-item-section>
+                </q-item>
+              </template>
             </q-list>
           </q-menu>
         </q-btn>
       </div>
-      <div v-if="wishlist.visibility === 'private' && !wishlist.shared_with_me" class="text-caption text-negative q-mb-md">
-        {{ t('wishlist.privateShareHint') }}
+      <div
+        v-if="wishlist.visibility === 'private' && !wishlist.shared_with_me"
+        class="text-caption q-mb-sm"
+      >
+        <q-icon name="lock" /> {{ t('visibility.hint.private') }}
       </div>
       <div v-if="wishlist.shared_with_me" class="text-caption text-grey q-mb-md">
         <template v-if="canManage">{{ t('collaborators.youManage') }}</template>
         <template v-else-if="canEdit">{{ t('collaborators.youCanEdit') }}</template>
         <template v-else>{{ t('collaborators.youViewOnly') }}</template>
       </div>
-      <div class="text-caption q-mb-md">{{ wishlist.description }}</div>
+      <div v-if="wishlist.description" class="text-body2 q-mb-md">{{ wishlist.description }}</div>
 
-      <div class="row q-col-gutter-sm q-mb-md">
+      <div class="row q-gutter-sm q-mb-md">
+        <q-btn
+          v-if="canEdit"
+          color="primary"
+          icon="add"
+          :label="t('wishlist.actions.add')"
+          data-testid="add-item"
+          @click="quickAddOpen = true"
+        />
+        <q-btn
+          v-if="canManage || wishlist.visibility !== 'private'"
+          outline
+          icon="share"
+          :label="t('wishlist.share')"
+          data-testid="share"
+          @click="shareOpen = true"
+        />
+        <q-btn
+          v-if="canEdit"
+          flat
+          padding="sm"
+          :label="t('wishlist.actions.edit')"
+          data-testid="edit-wishlist"
+          @click="openEdit"
+        />
+      </div>
+
+      <div v-if="!wishlist.items?.length" class="text-center q-pa-lg" data-testid="empty-list">
+        <q-icon name="redeem" size="48px" color="primary" />
+        <div class="text-body1 q-mt-sm">{{ t('wishlist.empty') }}</div>
+        <div v-if="canEdit" class="text-body2 q-mt-xs">{{ t('wishlist.emptyHint') }}</div>
+      </div>
+      <div v-else class="row q-col-gutter-sm q-mb-md">
         <div class="col-12" :class="showClaims ? 'col-sm-4' : 'col-sm-6'">
           <q-select
             v-model="itemSortBy"
@@ -130,7 +103,7 @@
             map-options
           />
         </div>
-        <div class="col-12" :class="showClaims ? 'col-sm-4' : 'col-sm-6'">
+        <div v-if="wishlist.categories.length" class="col-12" :class="showClaims ? 'col-sm-4' : 'col-sm-6'">
           <q-select
             v-model="itemFilterCategory"
             :options="categoryFilterOptions"
@@ -336,33 +309,59 @@
 
     <q-dialog v-model="shareOpen">
       <q-card style="width: 520px; max-width: 92vw">
-        <q-card-section class="text-h6">{{ t('wishlist.share') }}</q-card-section>
-        <q-card-section>
+        <q-card-section class="row items-center">
+          <div class="text-h6">{{ t('wishlist.shareTitle') }}</div>
+          <q-space />
+          <q-btn v-close-popup icon="close" flat round dense :aria-label="t('common.close')" />
+        </q-card-section>
+        <q-card-section v-if="wishlist.visibility === 'private'" class="q-pt-none">
+          <div>{{ t('visibility.hint.private') }}</div>
+          <q-btn
+            color="primary"
+            icon="link"
+            class="q-mt-md"
+            :label="t('wishlist.openToLink')"
+            :loading="sharing"
+            @click="openToLink"
+          />
+          <div class="text-caption q-mt-sm">{{ t('wishlist.openToLinkHint') }}</div>
+        </q-card-section>
+        <q-card-section v-else class="q-pt-none">
+          <div class="q-mb-sm">{{ t('wishlist.shareHint') }}</div>
           <q-input
             :model-value="shareUrl"
+            :label="t('item.link')"
             readonly
             outlined
             dense
-            class="q-mb-sm"
-          >
-            <template #append>
-              <q-btn flat round dense icon="content_copy" @click="copyLink" />
-            </template>
-          </q-input>
-          <div class="text-caption text-grey">
-            {{ t('wishlist.shareHint') }}
+            class="q-mb-md"
+          />
+          <div class="row q-gutter-sm">
+            <q-btn color="primary" icon="content_copy" :label="t('wishlist.copyLink')" @click="copyLink" />
+            <q-btn
+              v-if="canSendLink"
+              outline
+              color="primary"
+              icon="send"
+              :label="t('wishlist.sendLink')"
+              @click="sendLink"
+            />
           </div>
         </q-card-section>
-        <q-card-actions align="right">
-          <q-btn flat :label="t('common.close')" @click="shareOpen = false" />
-          <q-btn
-            v-if="canManage && wishlist.visibility === 'private'"
-            color="primary"
-            :label="t('wishlist.changeVisibility')"
-            @click="openShareThenEdit"
-          />
-          <q-btn color="primary" :label="t('wishlist.copyLink')" @click="copyLink" />
-        </q-card-actions>
+        <template v-if="canManage">
+          <q-separator />
+          <q-card-section>
+            <div class="q-mb-sm">{{ t('collaborators.shareHint') }}</div>
+            <q-btn
+              v-close-popup
+              outline
+              color="primary"
+              icon="group_add"
+              :label="t('collaborators.choose')"
+              @click="collaboratorsOpen = true"
+            />
+          </q-card-section>
+        </template>
       </q-card>
     </q-dialog>
 
@@ -421,13 +420,6 @@ const showClaims = computed(
 );
 
 const canClaim = computed(() => auth.isAuthenticated || publicSettings.featurePublicClaims);
-
-// Short labels on desktop/laptop widths; phones and tablets keep icon-only
-// buttons with tooltips so the header row stays compact.
-const showButtonLabels = computed(() => $q.screen.gt.sm);
-function actionLabel(key) {
-  return showButtonLabels.value ? t(`wishlist.actions.${key}`) : undefined;
-}
 
 watch(showClaims, (enabled) => {
   if (!enabled) itemFilterStatus.value = null;
@@ -494,8 +486,26 @@ const shareUrl = computed(() => {
   return `${window.location.origin}/wishlists/${wishlist.value.slug}`;
 });
 
-function openShare() {
-  shareOpen.value = true;
+// Phones can hand the link straight to a chat app.
+const canSendLink = typeof navigator.share === 'function';
+async function sendLink() {
+  try {
+    await navigator.share({ title: wishlist.value.title, url: shareUrl.value });
+  } catch {
+    // Closed without choosing an app.
+  }
+}
+const sharing = ref(false);
+async function openToLink() {
+  sharing.value = true;
+  try {
+    await api.put(`/wishlists/${wishlist.value.id}`, { visibility: 'unlisted' });
+    wishlist.value.visibility = 'unlisted';
+  } catch {
+    $q.notify({ type: 'negative', message: t('common.error') });
+  } finally {
+    sharing.value = false;
+  }
 }
 async function copyLink() {
   try {
@@ -505,11 +515,6 @@ async function copyLink() {
     $q.notify({ type: 'negative', message: t('wishlist.copyFailed') });
   }
 }
-function openShareThenEdit() {
-  shareOpen.value = false;
-  openEdit();
-}
-
 function openEdit() {
   editDialog.value = { open: true, wishlist: wishlist.value };
 }
@@ -579,7 +584,7 @@ const grouped = computed(() => {
   const map = {};
   for (const item of items) {
     const cat = wishlist.value.categories.find((c) => c.id === item.category_id);
-    const name = cat ? cat.name : t('wishlist.uncategorized');
+    const name = cat ? cat.name : t(wishlist.value.categories.length ? 'wishlist.uncategorized' : 'wishlist.items');
     (map[name] ||= { name, items: [] }).items.push(item);
   }
   return Object.values(map);

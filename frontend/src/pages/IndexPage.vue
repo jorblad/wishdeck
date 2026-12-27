@@ -11,7 +11,7 @@
       <div class="q-mt-xs">{{ t('index.welcomeText') }}</div>
       <div class="q-mt-sm row q-gutter-sm">
         <q-btn color="white" text-color="primary" :label="t('login.signIn')" @click="router.push('/login')" />
-        <q-btn v-if="publicSettings.registrationOpen" outline color="white" :label="t('login.createAnAccount')" @click="router.push('/login')" />
+        <q-btn v-if="publicSettings.registrationOpen" outline color="white" :label="t('login.createAnAccount')" to="/login?register=1" />
       </div>
     </q-banner>
 
@@ -27,8 +27,115 @@
         @click="createOpen = true"
       />
 
+    <div class="row q-col-gutter-sm q-mt-md">
+      <div v-if="wishlists.length > 1" class="col-12 col-sm-5">
+        <q-select
+          v-model="sortBy"
+          :options="sortOptions"
+          :label="t('index.sort.label')"
+          dense
+          outlined
+          emit-value
+          map-options
+        />
+      </div>
+      <div v-if="wishlists.length > 1" class="col-12 col-sm-4">
+        <q-select
+          v-model="filterVisibility"
+          :options="visibilityOptions"
+          :label="t('index.filter.visibility')"
+          dense
+          outlined
+          emit-value
+          map-options
+        />
+      </div>
+      <div class="col-12 col-sm-3">
+        <q-toggle
+          v-model="filterArchived"
+          :label="t('index.filter.archived')"
+          class="q-mt-sm"
+        />
+      </div>
+    </div>
+
+    <div v-if="listsLoaded && !filteredWishlists.length" class="text-body2 q-mt-md" data-testid="no-wishlists">
+      {{ t(wishlists.length ? 'index.noMatchingWishlists' : 'index.noWishlists') }}
+    </div>
+    <q-list v-else-if="listsLoaded" bordered separator class="q-mt-md">
+      <q-item
+        v-for="wl in filteredWishlists"
+        :key="wl.id"
+        clickable
+        v-ripple
+        @click="open(wl)"
+        class="row items-center no-wrap"
+      >
+        <div class="col">
+          <div class="text-primary text-weight-medium">
+            {{ wl.title }}
+            <q-chip
+              v-if="wl.shared_with_me"
+              size="sm"
+              color="teal"
+              text-color="white"
+              icon="group"
+              class="q-ml-xs"
+            >
+              {{ wl.can_edit ? t('collaborators.shared') : t('collaborators.sharedView') }}
+            </q-chip>
+          </div>
+          <q-chip
+            dense
+            size="sm"
+            class="q-mt-xs q-px-sm"
+            :color="visibilityColor(wl.visibility)"
+            :text-color="visibilityTextColor(wl.visibility)"
+            :icon="visibilityIcon(wl.visibility)"
+          >
+            {{ t('visibility.' + wl.visibility) }}
+          </q-chip>
+        </div>
+        <q-btn
+          v-if="wl.can_edit"
+          flat
+          round
+          dense
+          icon="more_vert"
+          :aria-label="t('wishlist.actions.moreFor', { title: wl.title })"
+          data-testid="wishlist-menu"
+          @click.stop
+        >
+          <q-menu>
+            <q-list style="min-width: 200px">
+              <q-item v-close-popup clickable @click="openQuickAdd(wl)">
+                <q-item-section avatar><q-icon name="add" /></q-item-section>
+                <q-item-section>{{ t('quickAdd.title') }}</q-item-section>
+              </q-item>
+              <q-item v-close-popup clickable data-testid="edit-wishlist-list" @click="openEdit(wl)">
+                <q-item-section avatar><q-icon name="edit" /></q-item-section>
+                <q-item-section>{{ t('wishlist.editTitle') }}</q-item-section>
+              </q-item>
+              <template v-if="canManage(wl)">
+                <q-item v-close-popup clickable @click="toggleArchive(wl)">
+                  <q-item-section avatar>
+                    <q-icon :name="wl.archived ? 'unarchive' : 'archive'" />
+                  </q-item-section>
+                  <q-item-section>{{ wl.archived ? t('index.unarchiveList') : t('index.archiveList') }}</q-item-section>
+                </q-item>
+                <q-item v-close-popup clickable class="text-negative" @click="removeWishlist(wl)">
+                  <q-item-section avatar><q-icon name="delete" /></q-item-section>
+                  <q-item-section>{{ t('index.deleteList') }}</q-item-section>
+                </q-item>
+              </template>
+            </q-list>
+          </q-menu>
+        </q-btn>
+      </q-item>
+    </q-list>
+
     <template v-if="publicSettings.featureGiftExchange">
-      <div class="text-h6 q-mt-lg">{{ t('index.giftExchange') }}</div>
+      <div class="text-h5 q-mt-lg">{{ t('index.giftExchange') }}</div>
       <div class="row q-col-gutter-md q-mt-xs">
         <div
           v-for="g in giftGroups"
@@ -73,120 +180,6 @@
         </div>
       </div>
     </template>
-
-    <div class="row q-col-gutter-sm q-mt-md">
-      <div class="col-12 col-sm-5">
-        <q-select
-          v-model="sortBy"
-          :options="sortOptions"
-          :label="t('index.sort.label')"
-          dense
-          outlined
-          emit-value
-          map-options
-        />
-      </div>
-      <div class="col-12 col-sm-4">
-        <q-select
-          v-model="filterVisibility"
-          :options="visibilityOptions"
-          :label="t('index.filter.visibility')"
-          dense
-          outlined
-          emit-value
-          map-options
-        />
-      </div>
-      <div class="col-12 col-sm-3">
-        <q-toggle
-          v-model="filterArchived"
-          :label="t('index.filter.archived')"
-          class="q-mt-sm"
-        />
-      </div>
-    </div>
-
-    <q-list bordered separator class="q-mt-md">
-      <q-item
-        v-for="wl in filteredWishlists"
-        :key="wl.id"
-        clickable
-        v-ripple
-        @click="open(wl)"
-        :class="$q.screen.lt.sm ? 'column items-start' : 'row items-center'"
-      >
-        <div class="col">
-          <div class="text-primary text-weight-medium">
-            {{ wl.title }}
-            <q-chip
-              v-if="wl.shared_with_me"
-              size="sm"
-              color="teal"
-              text-color="white"
-              icon="group"
-              class="q-ml-xs"
-            >
-              {{ wl.can_edit ? t('collaborators.shared') : t('collaborators.sharedView') }}
-            </q-chip>
-          </div>
-          <q-chip
-            dense
-            size="sm"
-            class="q-mt-xs q-px-sm"
-            :color="visibilityColor(wl.visibility)"
-            :text-color="visibilityTextColor(wl.visibility)"
-            :icon="visibilityIcon(wl.visibility)"
-          >
-            {{ t('visibility.' + wl.visibility) }}
-          </q-chip>
-        </div>
-        <div class="col-auto" :class="$q.screen.lt.sm ? 'self-stretch q-mt-sm' : 'q-ml-auto'">
-          <div class="row q-gutter-xs items-center" :class="$q.screen.lt.sm ? 'justify-start' : 'justify-end'">
-            <q-btn
-              dense
-              flat
-              icon="edit"
-              :label="t('wishlist.editTitle')"
-              :disable="!wl.can_edit"
-              data-testid="edit-wishlist-list"
-              @click.stop="openEdit(wl)"
-            />
-            <q-btn
-              dense
-              flat
-              round
-              icon="add_shopping_cart"
-              :disable="!wl.can_edit"
-              @click.stop="openQuickAdd(wl)"
-            >
-              <q-tooltip>{{ $t('quickAdd.add') }}</q-tooltip>
-            </q-btn>
-            <template v-if="canManage(wl)">
-              <q-btn
-                dense
-                flat
-                round
-                :icon="wl.archived ? 'unarchive' : 'archive'"
-                :color="wl.archived ? 'warning' : ''"
-                @click.stop="toggleArchive(wl)"
-              >
-                <q-tooltip>{{ wl.archived ? t('index.unarchiveList') : t('index.archiveList') }}</q-tooltip>
-              </q-btn>
-              <q-btn
-                dense
-                flat
-                round
-                icon="delete"
-                color="negative"
-                @click.stop="removeWishlist(wl)"
-              >
-                <q-tooltip>{{ t('index.deleteList') }}</q-tooltip>
-              </q-btn>
-            </template>
-          </div>
-        </div>
-      </q-item>
-    </q-list>
     </template>
 
     <!-- Public wishlists: visible to everyone (including logged-out visitors). -->
@@ -266,6 +259,7 @@ const $q = useQuasar();
 const auth = useAuthStore();
 const publicSettings = usePublicSettingsStore();
 const wishlists = ref([]);
+const listsLoaded = ref(false);
 const giftGroups = ref([]);
 const giftLoading = ref(false);
 const publicWishlists = ref([]);
@@ -324,6 +318,7 @@ async function load() {
   }
   const responses = await Promise.all(requests);
   wishlists.value = responses.flatMap((r) => r.data);
+  listsLoaded.value = true;
 }
 async function loadGiftGroups() {
   if (!publicSettings.featureGiftExchange) return;
@@ -366,7 +361,6 @@ async function openEdit(wl) {
 }
 function onAdded() {
   // Item was created; take the user to the wishlist so they can see it.
-  $q.notify({ type: 'positive', message: t('quickAdd.added') });
   router.push(`/wishlists/owner/${quickAdd.value.wishlistId}`);
 }
 function onSaved() {

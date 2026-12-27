@@ -27,6 +27,7 @@ test('archived items and lists can be shown again', async ({ page }) => {
   await page.goto(`/wishlists/owner/${list.id}`);
   await expect(page.getByTestId('edit-wishlist')).toBeVisible();
   await expect(page.getByText('Old wish')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Archived' }).click();
+  await page.getByTestId('more-actions').click();
+  await page.getByText('Show archived items').click();
   await expect(page.getByText('Old wish')).toBeVisible();
 });

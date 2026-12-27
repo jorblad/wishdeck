@@ -4,12 +4,12 @@
       <q-card-section class="row items-center">
         <div class="text-h6">{{ t('quickAdd.title') }}</div>
         <q-space />
-        <q-btn icon="close" flat round dense @click="close" />
+        <q-btn icon="close" flat round dense :aria-label="t('common.close')" @click="close" />
       </q-card-section>
 
       <q-card-section>
         <!-- Step 1: paste a URL and auto-scrape -->
-        <div class="row q-col-gutter-sm items-end">
+        <div class="row q-col-gutter-sm items-center">
           <div class="col">
             <q-input
               v-model="url"
@@ -22,14 +22,16 @@
           </div>
           <div class="col-auto">
             <q-btn
-              color="secondary"
-              icon="auto_awesome"
+              outline
+              color="primary"
               :label="t('quickAdd.scrape')"
               :loading="scraping"
+              :disable="!url"
               @click="scrape"
             />
           </div>
         </div>
+        <div class="text-caption q-mt-xs">{{ t('quickAdd.urlHint') }}</div>
 
         <q-separator class="q-my-md" />
 
@@ -45,15 +47,7 @@
           class="q-mb-sm"
         />
         <div class="row q-col-gutter-sm">
-          <div class="col-8">
-            <q-input v-model="imageUrl" :label="t('quickAdd.image')" dense outlined />
-          </div>
-          <div class="col-4">
-            <q-input v-model="currency" :label="t('quickAdd.currency')" dense outlined />
-          </div>
-        </div>
-        <div class="row q-col-gutter-sm q-mt-xs">
-          <div class="col-6">
+          <div class="col-7">
             <q-input
               v-model.number="price"
               :label="t('quickAdd.price')"
@@ -63,7 +57,13 @@
               clearable
             />
           </div>
-          <div class="col-6">
+          <div class="col-5">
+            <q-input v-model="currency" :label="t('quickAdd.currency')" dense outlined />
+          </div>
+        </div>
+        <q-expansion-item dense class="q-mt-sm" header-class="q-px-none" :label="t('quickAdd.more')">
+          <div class="column q-gutter-y-sm q-pt-sm">
+            <q-input v-model="imageUrl" :label="t('quickAdd.image')" dense outlined />
             <q-select
               v-model="categoryId"
               :options="categoryOptions"
@@ -79,13 +79,6 @@
               input-debounce="0"
               @new-value="createCategory"
             />
-          </div>
-        </div>
-        <div class="row q-col-gutter-sm q-mt-xs">
-          <div class="col-6">
-            <q-input v-model.number="priority" :label="t('quickAdd.priority')" type="number" dense outlined />
-          </div>
-          <div class="col-6">
             <q-input
               v-model.number="quantity"
               :label="t('quickAdd.quantity')"
@@ -95,8 +88,16 @@
               clearable
               :hint="t('quickAdd.quantityHint')"
             />
+            <q-input
+              v-model.number="priority"
+              :label="t('quickAdd.priority')"
+              type="number"
+              dense
+              outlined
+              :hint="t('quickAdd.priorityHint')"
+            />
           </div>
-        </div>
+        </q-expansion-item>
       </q-card-section>
 
       <q-card-actions align="right">
