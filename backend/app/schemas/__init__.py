@@ -201,6 +201,12 @@ class WishItemCreate(WishItemBase):
     pass
 
 
+class WishItemUpdate(WishItemCreate):
+    """Only the fields that are sent are changed."""
+
+    title: Optional[str] = None
+
+
 class WishItemOut(WishItemBase):
     model_config = ConfigDict(from_attributes=True)
 
@@ -358,6 +364,7 @@ __all__ = [
     "CategoryOut",
     "WishItemBase",
     "WishItemCreate",
+    "WishItemUpdate",
     "WishItemOut",
     "ClaimOut",
     "BulkItemImportRequest",

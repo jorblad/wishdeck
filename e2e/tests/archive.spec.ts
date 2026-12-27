@@ -7,12 +7,7 @@ test('archived items and lists can be shown again', async ({ page }) => {
   const list = await (
     await page.request.post('/api/v1/wishlists', { data: { title: 'Active list' } })
   ).json();
-  const item = await (
-    await page.request.post(`/api/v1/wishlists/${list.id}/items`, { data: { title: 'Old wish' } })
-  ).json();
-  await page.request.put(`/api/v1/wishlists/items/${item.id}`, {
-    data: { title: 'Old wish', archived: true },
-  });
+  await page.request.post(`/api/v1/wishlists/${list.id}/items`, { data: { title: 'Old wish' } });
   const old = await (
     await page.request.post('/api/v1/wishlists', { data: { title: 'Archived list' } })
   ).json();
@@ -25,8 +20,17 @@ test('archived items and lists can be shown again', async ({ page }) => {
   await expect(page.getByText('Archived list')).toBeVisible();
 
   await page.goto(`/wishlists/owner/${list.id}`);
+  await page.getByText('Old wish').click();
+  await page.locator('.q-dialog').getByRole('button', { name: 'Archive' }).click();
+  await expect(page.getByText('Item archived')).toBeVisible();
+  await expect(page.getByText('Old wish')).toHaveCount(0);
+  await page.reload();
   await expect(page.getByTestId('edit-wishlist')).toBeVisible();
   await expect(page.getByText('Old wish')).toHaveCount(0);
   await page.getByRole('button', { name: 'Archived' }).click();
+  await page.getByText('Old wish').click();
+  await page.locator('.q-dialog').getByRole('button', { name: 'Unarchive' }).click();
+  await expect(page.getByText('Item unarchived')).toBeVisible();
+  await page.reload();
   await expect(page.getByText('Old wish')).toBeVisible();
 });
