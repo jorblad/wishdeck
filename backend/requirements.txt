@@ -1,4 +1,4 @@
-fastapi==0.168.5
+fastapi==0.169.1
 uvicorn[standard]==0.58.0
 sqlalchemy[asyncio]==2.1.10
 alembic==1.20.1
@@ -11,7 +11,7 @@ psycopg[binary]==3.3.11
 pydantic==2.14.4
 pydantic-settings==2.16.4
 python-multipart==0.0.37
-httpx2==2.18.2
+httpx2==2.18.3
 beautifulsoup4==4.15.0
 python-jose[cryptography]==3.5.0
 passlib[argon2]==1.9.6
