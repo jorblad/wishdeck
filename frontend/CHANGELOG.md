@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.10.1](https://github.com/jorblad/wishdeck/compare/v1.10.0...v1.10.1) (2027-01-02)
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update dependency vue to v3.5.49 ([#258](https://github.com/jorblad/wishdeck/issues/258)) ([f6a01c6](https://github.com/jorblad/wishdeck/commit/f6a01c60406de67e4978f0551ef0f4a571831d61))
+* **deps:** update dependency vue-i18n to v11.7.2 ([#250](https://github.com/jorblad/wishdeck/issues/250)) ([b3db4ab](https://github.com/jorblad/wishdeck/commit/b3db4ab27e1f5690f42b44e68c3f926704d4e2ea))
+* **deps:** update dependency vue-i18n to v11.7.3 ([#254](https://github.com/jorblad/wishdeck/issues/254)) ([4f8d327](https://github.com/jorblad/wishdeck/commit/4f8d32792f8c4766fcbce52c0e054df3f509d172))
+* **deps:** update dependency vue-i18n to v11.7.4 ([#260](https://github.com/jorblad/wishdeck/issues/260)) ([c3fdf14](https://github.com/jorblad/wishdeck/commit/c3fdf144e0f5fc5c3c952a5d8b1eb5eb135a2f27))
+
 ## [1.10.0](https://github.com/jorblad/wishdeck/compare/v1.9.0...v1.10.0) (2026-12-27)
 
 
